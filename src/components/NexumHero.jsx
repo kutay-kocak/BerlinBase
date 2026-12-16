@@ -1,5 +1,5 @@
-import React, { useRef, useEffect } from 'react';
-import { Sparkles, ArrowRight, ChevronDown } from 'lucide-react';
+import React, { useRef, useEffect, useState } from 'react';
+import { Sparkles, ArrowRight, ChevronDown, Gauge } from 'lucide-react';
 import { NoiseBackground } from './ui/noise-background';
 import { BerTicketHouseBadge, TechnoQuadrigaBadge } from './HeroIntentBadges';
 
@@ -8,6 +8,14 @@ export default function NexumHero({ onSelectIntent }) {
   const videoSrc = '/berlin-night.mp4';
   const videoRef = useRef(null);
   const heroRef = useRef(null);
+  // Temporary local preview selector for background video playback speed
+  const [playbackSpeed, setPlaybackSpeed] = useState(1.0);
+
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.playbackRate = playbackSpeed;
+    }
+  }, [playbackSpeed]);
 
   useEffect(() => {
     const videoElement = videoRef.current;
@@ -19,6 +27,7 @@ export default function NexumHero({ onSelectIntent }) {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             // Kadraja girdiğinde oynat
+            videoElement.playbackRate = playbackSpeed;
             if (videoElement.paused) {
               videoElement.play().catch(() => {});
             }
@@ -62,6 +71,11 @@ export default function NexumHero({ onSelectIntent }) {
           muted
           playsInline
           preload="metadata"
+          onLoadedMetadata={() => {
+            if (videoRef.current) {
+              videoRef.current.playbackRate = playbackSpeed;
+            }
+          }}
           className="h-full w-full object-cover object-[50%_30%] brightness-[1.20] contrast-[1.10]"
         >
           <source src={videoSrc} type="video/mp4" />
@@ -78,9 +92,6 @@ export default function NexumHero({ onSelectIntent }) {
         <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tight leading-tight max-w-3xl drop-shadow-2xl">
           What Brings You <span className="text-bvg-yellow">to Berlin?</span>
         </h1>
-        <p className="text-sm sm:text-base text-gray-300 max-w-xl mx-auto mt-3 drop-shadow">
-          Compare real rent prices, find your neighborhood, and explore city life.
-        </p>
 
         {/* 2 Aceternity-Style Noise Background Destination Cards - Moving Soon & Visiting */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 w-full max-w-2xl mt-6">
@@ -165,6 +176,25 @@ export default function NexumHero({ onSelectIntent }) {
           <span>Scroll down for complete guides</span>
           <ChevronDown className="w-4 h-4 mt-0.5" />
         </div>
+      </div>
+      {/* Temporary Local Video Speed Selector (0.65x / 0.75x / 1.00x) */}
+      <div className="absolute bottom-4 left-4 z-20 flex items-center gap-1.5 bg-[#0E0F17]/90 backdrop-blur-md border border-white/20 px-3 py-1.5 rounded-xl shadow-xl">
+        <Gauge className="w-3.5 h-3.5 text-bvg-yellow flex-shrink-0" />
+        <span className="text-[11px] font-bold text-gray-300 mr-1">Video Speed:</span>
+        {[0.65, 0.75, 1.0].map((speed) => (
+          <button
+            key={speed}
+            type="button"
+            onClick={() => setPlaybackSpeed(speed)}
+            className={`px-2.5 py-1 rounded-lg text-xs font-mono font-extrabold transition-metro cursor-pointer ${
+              playbackSpeed === speed
+                ? 'bg-bvg-yellow text-bvg-dark shadow'
+                : 'bg-white/10 text-gray-200 hover:bg-white/20 hover:text-white border border-white/10'
+            }`}
+          >
+            {speed.toFixed(2)}x
+          </button>
+        ))}
       </div>
     </section>
   );

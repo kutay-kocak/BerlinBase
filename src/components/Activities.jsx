@@ -15,21 +15,43 @@ import {
   Info,
   Layers,
   Landmark,
-  Ticket
+  Ticket,
+  ArrowRight,
+  Globe
 } from 'lucide-react';
 import museumsData from '../data/berlin_museums.json';
+import openAirCinemas from '../data/berlin_open_air_cinemas.json';
 
 export default function Activities() {
   const [activeCategory, setActiveCategory] = useState('museums');
   const [selectedMuseumSubcategory, setSelectedMuseumSubcategory] = useState('all');
 
   const categories = [
-    { id: 'museums', label: '🏛️ Top 16 Museums & Tickets' },
-    { id: 'flea_markets', label: 'Sunday Flea Markets' },
-    { id: 'lakes', label: 'Swimming Lakes (Badeseen)' },
-    { id: 'cinemas', label: 'Open-Air Cinemas (Freiluftkino)' },
-    { id: 'clubs', label: 'Club Culture & Awareness' }
+    { id: 'museums', label: '🏛️ Top 16 Museums & Tickets', color: 'yellow' },
+    { id: 'flea_markets', label: 'Sunday Flea Markets', color: 'orange' },
+    { id: 'lakes', label: 'Swimming Lakes (Badeseen)', color: 'cyan' },
+    { id: 'cinemas', label: 'Open-Air Cinemas (Freiluftkino)', color: 'emerald' },
+    { id: 'clubs', label: 'Clubs & Techno Culture', color: 'purple' }
   ];
+
+  // Permanent U-Bahn Multi-Color styling for Activities sub-tabs
+  const getSubTabButtonClass = (cat, isActive) => {
+    const activeMap = {
+      yellow: 'bg-bvg-yellow text-bvg-dark border-bvg-yellow shadow-lg shadow-bvg-yellow/25',
+      orange: 'bg-orange-400 text-[#0B0C12] border-orange-300 shadow-lg shadow-orange-400/25',
+      cyan: 'bg-cyan-400 text-[#0B0C12] border-cyan-300 shadow-lg shadow-cyan-400/25',
+      emerald: 'bg-emerald-400 text-[#0B0C12] border-emerald-300 shadow-lg shadow-emerald-400/25',
+      purple: 'bg-fuchsia-400 text-[#0B0C12] border-fuchsia-300 shadow-lg shadow-fuchsia-400/25',
+    };
+    const inactiveMap = {
+      yellow: 'bg-bvg-yellow/15 text-[#FDE047] border-bvg-yellow/45 hover:bg-bvg-yellow/25',
+      orange: 'bg-orange-500/15 text-orange-300 border-orange-400/45 hover:bg-orange-500/25',
+      cyan: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/45 hover:bg-cyan-500/25',
+      emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/45 hover:bg-emerald-500/25',
+      purple: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-400/45 hover:bg-fuchsia-500/25',
+    };
+    return isActive ? activeMap[cat.color] : inactiveMap[cat.color];
+  };
 
   const museumSubcategories = [
     { id: 'all', label: 'All 16 Museums' },
@@ -184,33 +206,7 @@ export default function Activities() {
     }
   ];
 
-  // Open Air Cinemas
-  const openAirCinemas = [
-    {
-      name: 'Freiluftkino Kreuzberg',
-      location: 'Bethanien Art Center Courtyard, Kreuzberg',
-      format: 'Original Language with Subtitles (OmU)',
-      atmosphere: 'Intimate historic courtyard surrounded by graffiti and old architecture.',
-      highlight: 'Screening international indie cinema, documentaries, and cult films.',
-      mapQuery: 'Freiluftkino Kreuzberg, Mariannenplatz 2, 10997 Berlin'
-    },
-    {
-      name: 'Freiluftkino Friedrichshain',
-      location: 'Volkspark Friedrichshain',
-      format: 'Original Version (OmU) & German Dubbed',
-      atmosphere: 'Vast outdoor amphitheater in the center of the park with 1,500 deck chairs.',
-      highlight: 'Blockbusters, open-air beer garden, and fresh organic popcorn.',
-      mapQuery: 'Freiluftkino Friedrichshain, 10249 Berlin'
-    },
-    {
-      name: 'Freiluftkino Rehberge',
-      location: 'Volkspark Rehberge, Wedding',
-      format: 'Original Version (OmU)',
-      atmosphere: 'Magical forest clearing surrounded by tall oak trees.',
-      highlight: 'Peaceful atmosphere with moonlit nighttime screenings.',
-      mapQuery: 'Freiluftkino Rehberge, Windhuker Str., 13351 Berlin'
-    }
-  ];
+  // Open-air cinemas are loaded from src/data/berlin_open_air_cinemas.json (shared with automated link healthcheck)
 
   return (
     <div className="space-y-8">
@@ -223,12 +219,9 @@ export default function Activities() {
                 <Sparkles className="w-5 h-5" />
               </span>
               <h2 className="text-2xl font-black text-white tracking-tight">
-                Activities & Culture Guide
+                Activities &amp; Culture Guide
               </h2>
             </div>
-            <p className="text-xs sm:text-sm text-gray-400 mt-1 max-w-2xl">
-              Berlin’s soul lives outside: Sunday flea markets, train-accessible swimming lakes, open-air park cinemas, and iconic club etiquette.
-            </p>
           </div>
 
           <div className="flex items-center space-x-2">
@@ -239,48 +232,46 @@ export default function Activities() {
           </div>
         </div>
 
-        {/* Category Pills - Multi-line Wrap for easy mobile access */}
-        <div className="flex flex-wrap gap-2 pt-6 border-t border-white/10 mt-6">
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setActiveCategory(c.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-metro cursor-pointer flex-shrink-0 ${
-                activeCategory === c.id
-                  ? 'bg-bvg-yellow text-bvg-dark shadow-md ring-2 ring-bvg-yellow/20'
-                  : 'bg-bvg-gray/40 text-gray-300 hover:text-white border border-white/5 hover:border-white/20'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
+        {/* Category Pills - ~1.5x enlarged, permanent U-Bahn Multi-Color, strictly single row across all widths */}
+        <div className="pt-5 border-t border-white/10 mt-5">
+          <div className="flex flex-nowrap gap-1.5 lg:gap-2 p-2 rounded-xl border-2 border-white/20 bg-white/[0.03] overflow-x-auto no-scrollbar">
+            {categories.map((c) => {
+              const isActive = activeCategory === c.id;
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => setActiveCategory(c.id)}
+                  className={`flex-1 inline-flex items-center justify-center text-center px-3 xl:px-4 py-3 rounded-lg text-xs sm:text-[13px] xl:text-[15px] font-extrabold transition-metro cursor-pointer min-h-[50px] border leading-tight whitespace-nowrap min-w-max lg:min-w-0 ${getSubTabButtonClass(c, isActive)}`}
+                >
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {/* SECTION 0: MUSEUMS (Top 16 Curated with Dual Action Buttons) */}
       {activeCategory === 'museums' && (
         <div className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div className="flex flex-col gap-3.5 border-b border-white/10 pb-4">
             <div className="flex items-center space-x-2.5">
               <span className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400">
                 <Landmark className="w-5 h-5" />
               </span>
-              <div>
-                <h3 className="text-xl font-black text-white">Top 16 Berlin Museums & Direct Access</h3>
-                <p className="text-xs text-gray-400">Official ticket portals on the left, Google Maps directions on the right.</p>
-              </div>
+              <h3 className="text-xl sm:text-2xl font-black text-white">Top 16 Berlin Museums &amp; Direct Access</h3>
             </div>
 
-            {/* Subcategory Filter Pills */}
-            <div className="flex flex-wrap gap-1.5 pt-1 sm:pt-0">
+            {/* Subcategory Filter Pills - Single horizontal row across all widths */}
+            <div className="flex flex-nowrap gap-1.5 sm:gap-2 p-2 rounded-xl border-2 border-bvg-yellow/55 bg-bvg-yellow/[0.03] max-w-full overflow-x-auto no-scrollbar self-start">
               {museumSubcategories.map((sub) => (
                 <button
                   key={sub.id}
                   onClick={() => setSelectedMuseumSubcategory(sub.id)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-metro cursor-pointer flex-shrink-0 ${
+                  className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-metro cursor-pointer flex-shrink-0 whitespace-nowrap min-h-[44px] ${
                     selectedMuseumSubcategory === sub.id
-                      ? 'bg-amber-400 text-black shadow-sm'
-                      : 'bg-white/5 text-gray-300 hover:bg-white/10 border border-white/5'
+                      ? 'bg-amber-400 text-black shadow-md'
+                      : 'bg-white/5 text-gray-200 hover:bg-white/15 hover:text-white border border-white/10'
                   }`}
                 >
                   {sub.label}
@@ -499,7 +490,7 @@ export default function Activities() {
       {/* SECTION 3: OPEN AIR CINEMAS (FREILUFTKINO) */}
       {activeCategory === 'cinemas' && (
         <div className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {openAirCinemas.map((c, idx) => (
               <div
                 key={idx}
@@ -531,15 +522,29 @@ export default function Activities() {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-white/5">
+                {/* Dual Action Buttons: Official Website + Google Maps Location */}
+                <div className="pt-3 border-t border-white/5 grid grid-cols-2 gap-2">
+                  <a
+                    href={c.websiteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl bg-bvg-yellow hover:bg-yellow-300 text-bvg-dark text-xs font-extrabold transition-metro shadow-sm cursor-pointer min-h-[44px]"
+                    title="Open official cinema website & showtimes"
+                  >
+                    <Globe className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span>Website</span>
+                    <ExternalLink className="w-3 h-3 opacity-80 flex-shrink-0" />
+                  </a>
+
                   <a
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.mapQuery)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-center space-x-1.5 py-2 px-3 rounded-xl bg-bvg-gray/60 hover:bg-bvg-yellow hover:text-bvg-dark text-gray-200 text-xs font-bold transition-metro"
+                    className="inline-flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl bg-bvg-gray/70 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition-metro cursor-pointer min-h-[44px] text-center"
+                    title="Open cinema location in Google Maps"
                   >
-                    <span>View Showtimes on Map</span>
-                    <ExternalLink className="w-3 h-3" />
+                    <MapPin className="w-3.5 h-3.5 text-bvg-yellow flex-shrink-0" />
+                    <span className="truncate">Google Maps Location</span>
                   </a>
                 </div>
               </div>
@@ -548,7 +553,7 @@ export default function Activities() {
         </div>
       )}
 
-      {/* SECTION 4: CLUB CULTURE & AWARENESS */}
+      {/* SECTION 4: CLUBS & TECHNO CULTURE */}
       {activeCategory === 'clubs' && (
         <div className="bg-[#15151D] border border-white/10 rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="flex items-center space-x-3 border-b border-white/10 pb-4">
@@ -557,11 +562,8 @@ export default function Activities() {
             </span>
             <div>
               <h3 className="text-lg font-black text-white">
-                Berlin Club Culture, Door Policy & Awareness
+                Berlin Clubs &amp; Techno Culture
               </h3>
-              <p className="text-xs text-gray-400">
-                Berlin’s electronic music scene is protected as UNESCO cultural heritage. Understanding the unwritten rules ensures a respectful experience.
-              </p>
             </div>
           </div>
 
@@ -597,18 +599,27 @@ export default function Activities() {
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-purple-950/20 border border-purple-500/20 flex items-center justify-between">
-            <div className="text-xs text-purple-200">
-              Check listings and lineups directly on Resident Advisor (RA Guide Berlin).
+          <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-purple-950/60 via-[#1E1533] to-fuchsia-950/50 border-2 border-purple-400/40 shadow-2xl shadow-purple-950/40 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div className="flex items-center gap-4 flex-1">
+              <div>
+                <p className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-snug">
+                  Easiest way to check events and lineups
+                </p>
+              </div>
+              <div className="hidden lg:flex items-center flex-shrink-0 ml-auto pl-2" aria-hidden="true">
+                <div className="w-14 xl:w-20 h-1.5 rounded-full bg-gradient-to-r from-purple-400 via-fuchsia-400 to-bvg-yellow" />
+                <ArrowRight className="w-9 h-9 -ml-2 text-bvg-yellow stroke-[3] animate-pulse" />
+              </div>
             </div>
+
             <a
               href="https://ra.co/events/de/berlin"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center space-x-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white transition-colors"
+              className="w-full lg:w-auto inline-flex items-center justify-center space-x-3 text-lg sm:text-2xl font-black px-8 sm:px-10 py-4 sm:py-5 min-h-[64px] sm:min-h-[72px] rounded-xl bg-gradient-to-r from-purple-600 via-fuchsia-600 to-purple-500 hover:from-purple-500 hover:to-fuchsia-500 text-white border-2 border-purple-200/50 shadow-xl shadow-purple-600/40 hover:shadow-fuchsia-500/50 hover:scale-[1.03] active:scale-[0.99] transition-metro whitespace-nowrap flex-shrink-0"
             >
-              <span>Explore RA Berlin</span>
-              <ExternalLink className="w-3 h-3" />
+              <span>RA Guide Berlin</span>
+              <ExternalLink className="w-6 h-6 flex-shrink-0" />
             </a>
           </div>
         </div>

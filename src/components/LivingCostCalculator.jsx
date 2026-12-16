@@ -100,9 +100,6 @@ export default function LivingCostCalculator() {
                 Pre-Relocation Tool
               </span>
             </div>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Simulate your realistic monthly cash flow across all 12 districts based on actual Warmmiete and local lifestyle indices.
-            </p>
           </div>
         </div>
 
@@ -117,24 +114,57 @@ export default function LivingCostCalculator() {
       {/* Inputs Grid */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-bvg-gray/30 p-4 rounded-xl border border-white/5">
         {/* 1. Net Salary Slider */}
-        <div className="space-y-1.5 md:col-span-1">
-          <div className="flex justify-between text-xs font-bold text-gray-300">
-            <span>Net Monthly Income:</span>
-            <span className="font-mono text-bvg-yellow text-sm">€{netSalary}</span>
+        <div className="space-y-3 md:col-span-1 bg-bvg-dark/60 border border-bvg-yellow/25 rounded-xl p-3 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-gray-200">Net Monthly Income</span>
+            <span className="font-mono text-bvg-yellow text-base font-black px-2.5 py-0.5 rounded-lg bg-bvg-yellow/15 border border-bvg-yellow/40">
+              €{netSalary.toLocaleString()}
+            </span>
           </div>
-          <input
-            type="range"
-            min="1200"
-            max="6500"
-            step="100"
-            value={netSalary}
-            onChange={(e) => setNetSalary(Number(e.target.value))}
-            className="w-full accent-bvg-yellow cursor-pointer h-2 bg-bvg-dark rounded-lg"
-          />
-          <div className="flex justify-between text-[9px] text-gray-500 font-mono">
-            <span>€1,200 (Student)</span>
-            <span>€3,200 (Median)</span>
-            <span>€6,500+</span>
+
+          <div className="space-y-2 py-1">
+            <input
+              type="range"
+              min="1200"
+              max="6500"
+              step="100"
+              value={netSalary}
+              onChange={(e) => setNetSalary(Number(e.target.value))}
+              aria-label="Set your net monthly income"
+              className="w-full income-range-slider cursor-pointer"
+              style={{
+                background: `linear-gradient(to right, #F0D722 0%, #F59E0B ${((netSalary - 1200) / (6500 - 1200)) * 100}%, #2C2D35 ${((netSalary - 1200) / (6500 - 1200)) * 100}%, #2C2D35 100%)`
+              }}
+            />
+            <div className="flex items-center justify-between text-[10px] font-mono">
+              <span className="text-gray-400">€1.2k</span>
+              <span className="text-bvg-yellow/90 font-sans font-bold uppercase tracking-wider text-[10px]">
+                ↔ Set Your Budget
+              </span>
+              <span className="text-gray-400">€6.5k+</span>
+            </div>
+          </div>
+
+          {/* Quick Budget Presets */}
+          <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-white/5">
+            {[
+              { value: 1500, label: '€1.5k' },
+              { value: 2800, label: '€2.8k' },
+              { value: 4500, label: '€4.5k' }
+            ].map((preset) => (
+              <button
+                key={preset.value}
+                type="button"
+                onClick={() => setNetSalary(preset.value)}
+                className={`text-[11px] font-mono font-bold py-1 rounded-md transition-metro cursor-pointer ${
+                  netSalary === preset.value
+                    ? 'bg-bvg-yellow text-bvg-dark shadow-sm'
+                    : 'bg-white/5 text-gray-300 hover:bg-white/15 hover:text-white border border-white/10'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
           </div>
         </div>
 

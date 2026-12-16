@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Freiluftkino Kreuzberg",
+    "location": "Bethanien Art Center Courtyard, Kreuzberg",
+    "format": "Original Language with Subtitles (OmU)",
+    "atmosphere": "Intimate historic courtyard surrounded by graffiti and old architecture.",
+    "highlight": "Screening international indie cinema, documentaries, and cult films.",
+    "websiteUrl": "https://www.freiluftkino-kreuzberg.de/",
+    "mapQuery": "Freiluftkino Kreuzberg, Mariannenplatz 2, 10997 Berlin"
+  },
+  {
+    "name": "Freiluftkino Friedrichshain",
+    "location": "Volkspark Friedrichshain",
+    "format": "Original Version (OmU) & German Dubbed",
+    "atmosphere": "Vast outdoor amphitheater in the center of the park with 1,500 deck chairs.",
+    "highlight": "Blockbusters, open-air beer garden, and fresh organic popcorn.",
+    "websiteUrl": "https://www.freiluftkino-friedrichshain.de/",
+    "mapQuery": "Freiluftkino Friedrichshain, 10249 Berlin"
+  },
+  {
+    "name": "Freiluftkino Rehberge",
+    "location": "Volkspark Rehberge, Wedding",
+    "format": "Original Version (OmU)",
+    "atmosphere": "Magical forest clearing surrounded by tall oak trees.",
+    "highlight": "Peaceful atmosphere with moonlit nighttime screenings.",
+    "websiteUrl": "https://www.freiluftkino-rehberge.de/",
+    "mapQuery": "Freiluftkino Rehberge, Windhuker Str., 13351 Berlin"
+  },
+  {
+    "name": "Freiluftkino Hasenheide",
+    "location": "Volkspark Hasenheide, Neukölln / Kreuzberg",
+    "format": "Original Version (OmU / OV)",
+    "atmosphere": "Lively hillside open-air theater tucked inside iconic Hasenheide park.",
+    "highlight": "Beloved neighborhood crowd, arthouse hits, and sunny pre-show picnic lawn.",
+    "websiteUrl": "https://www.freiluftkino-hasenheide.de/",
+    "mapQuery": "Freiluftkino Hasenheide, Volkspark Hasenheide, 10967 Berlin"
+  },
+  {
+    "name": "Freiluftkino Mitte (Kino Central)",
+    "location": "Haus Schwarzenberg Courtyard, Hackescher Markt",
+    "format": "Original Language with Subtitles (OmU)",
+    "atmosphere": "Hidden street-art courtyard right in central Mitte steps from Hackescher Markt.",
+    "highlight": "Intimate urban cinema vibe surrounded by murals, bars, and indie galleries.",
+    "websiteUrl": "https://kino-central.de/",
+    "mapQuery": "Kino Central, Rosenthaler Str. 39, 10178 Berlin"
+  },
+  {
+    "name": "Freiluftkino Insel",
+    "location": "Atelier Gardens / Tempelhof Campus (Central)",
+    "format": "Original Version (OmU) & Curated Classics",
+    "atmosphere": "Relaxed summer open-air deck with deckchairs, drinks, and creative Berlin crowd.",
+    "highlight": "Curated cult classics, contemporary European cinema, and golden-hour ambiance.",
+    "websiteUrl": "https://www.freiluftkino-insel.de/",
+    "mapQuery": "Freiluftkino Insel, Oberlandstraße 26-35, 12099 Berlin"
+  }
+]

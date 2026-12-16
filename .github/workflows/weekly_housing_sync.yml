@@ -33,6 +33,10 @@ jobs:
       - name: Run Lifestyle & Späti Pipeline (OSM & Google Maps 50+ Reviews Benchmark)
         run: node scripts/update_lifestyle_venues.js
 
+      - name: Verify Official Museum & Open-Air Cinema Links (22 Venues)
+        run: npm run check:museums
+        continue-on-error: true
+
       - name: Commit and Push Updated Dataset
         run: |
           git config --global user.name "kutay-kocak"

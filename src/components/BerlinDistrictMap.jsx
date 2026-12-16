@@ -27,7 +27,9 @@ import {
   FileCheck,
   Compass,
   Zap,
-  ArrowRight
+  ArrowRight,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import analyticsData from '../data/berlinbase_master_analytics.json';
 import vibesData from '../data/vibes.json';
@@ -48,6 +50,21 @@ export default function BerlinDistrictMap() {
   const [ringFilter, setRingFilter] = useState('all'); // 'all', 'inside', 'outer'
   const [showNightTransit, setShowNightTransit] = useState(false);
   const [activeDistrict, setActiveDistrict] = useState(null);
+  const [isRestaurantExpanded, setIsRestaurantExpanded] = useState(false);
+
+  const metricButtons = [
+    { id: 'rent', label: '1. Rent Level', icon: Home },
+    { id: 'transit', label: '2. Transportation & Hubs', icon: Train },
+    { id: 'cuisine', label: '3. International Cuisine %', icon: Utensils },
+    { id: 'fiber', label: '4. Fiber Internet', icon: Wifi },
+    { id: 'coffee', label: '5. Flat White €', icon: Coffee }
+  ];
+
+  // Permanent BVG Yellow Frame styling for the 5 Map Metric buttons
+  const getMetricButtonClasses = (isActive) =>
+    isActive
+      ? 'bg-bvg-yellow text-bvg-dark border-yellow-200 ring-2 ring-bvg-yellow/45 shadow-lg shadow-bvg-yellow/25'
+      : 'bg-[#262938] text-amber-100 border-bvg-yellow/40 hover:bg-bvg-yellow/20 hover:text-white';
 
   const { districts_lifestyle, rentals_by_room } = analyticsData;
 
@@ -83,45 +100,41 @@ export default function BerlinDistrictMap() {
               22 Districts Live
             </span>
           </div>
-          <p className="text-xs text-gray-400 mt-1 flex flex-wrap items-center gap-x-2">
-            <span>Now covers 10 fast-transit outer districts (Karlshorst, Tempelhof, Alt-Treptow, Weißensee, Spandau & more).</span>
-            <span className="text-emerald-400 font-medium text-[11px]">• Realistic rent averages — no swap ads, no WBS traps, just real homes</span>
-          </p>
         </div>
 
-        {/* Ringbahn Zone Slicer moved right under header */}
-        <div className="flex items-center space-x-2 bg-bvg-gray/50 px-3 py-1.5 rounded-xl border border-white/10 self-start lg:self-center">
-          <span className="text-xs text-gray-300 font-semibold flex items-center space-x-1.5">
+        {/* Ringbahn Zone Slicer - Single row across all screen widths */}
+        <div className="flex items-center space-x-2 bg-bvg-gray/50 px-3 py-1.5 rounded-xl border border-white/10 self-start lg:self-center max-w-full overflow-x-auto no-scrollbar">
+          <span className="text-xs text-gray-300 font-semibold flex items-center space-x-1.5 whitespace-nowrap flex-shrink-0">
             <Compass className="w-3.5 h-3.5 text-bvg-yellow" />
             <span>Filter by Ring:</span>
           </span>
-          <div className="flex space-x-1.5">
+          <div className="flex flex-nowrap space-x-1.5">
             <button
               onClick={() => setRingFilter('all')}
-              className={`text-xs px-2.5 py-1 rounded-md font-bold transition-metro ${
+              className={`text-xs px-2.5 py-1.5 rounded-md font-bold transition-metro whitespace-nowrap flex-shrink-0 cursor-pointer ${
                 ringFilter === 'all'
                   ? 'bg-bvg-yellow text-bvg-dark shadow'
-                  : 'bg-white/5 text-gray-400 hover:text-white'
+                  : 'bg-white/10 text-gray-200 hover:text-white'
               }`}
             >
               All (22 Kieze)
             </button>
             <button
               onClick={() => setRingFilter('inside')}
-              className={`text-xs px-2.5 py-1 rounded-md font-bold transition-metro ${
+              className={`text-xs px-2.5 py-1.5 rounded-md font-bold transition-metro whitespace-nowrap flex-shrink-0 cursor-pointer ${
                 ringFilter === 'inside'
                   ? 'bg-bvg-yellow text-bvg-dark shadow'
-                  : 'bg-white/5 text-gray-400 hover:text-white'
+                  : 'bg-white/10 text-gray-200 hover:text-white'
               }`}
             >
               Inside Ring (Zone A)
             </button>
             <button
               onClick={() => setRingFilter('outer')}
-              className={`text-xs px-2.5 py-1 rounded-md font-bold transition-metro ${
+              className={`text-xs px-2.5 py-1.5 rounded-md font-bold transition-metro whitespace-nowrap flex-shrink-0 cursor-pointer ${
                 ringFilter === 'outer'
                   ? 'bg-bvg-yellow text-bvg-dark shadow'
-                  : 'bg-white/5 text-gray-400 hover:text-white'
+                  : 'bg-white/10 text-gray-200 hover:text-white'
               }`}
             >
               Outer Ring (Zone B)
@@ -130,92 +143,59 @@ export default function BerlinDistrictMap() {
         </div>
       </div>
 
-      {/* Direct Map Controls Bar (Directly Above the Map Canvas) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-bvg-gray/40 p-3 rounded-xl border border-white/10">
-        {/* 5 Master Categories (Rent Level prominently FIRST!) */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {/* 1. RENT LEVEL FIRST! */}
-          <button
-            onClick={() => setSelectedMetric('rent')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-black transition-metro ${
-              selectedMetric === 'rent'
-                ? 'bg-bvg-yellow text-bvg-dark shadow-md ring-2 ring-bvg-yellow/50'
-                : 'bg-bvg-gray text-gray-200 hover:text-white hover:bg-white/10'
-            }`}
-          >
-            <Home className="w-3.5 h-3.5" />
-            <span>1. Rent Level</span>
-          </button>
-
-          {/* 2. TRANSPORTATION */}
-          <button
-            onClick={() => setSelectedMetric('transit')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-metro ${
-              selectedMetric === 'transit'
-                ? 'bg-bvg-yellow text-bvg-dark shadow-md ring-2 ring-bvg-yellow/50'
-                : 'bg-bvg-gray text-gray-300 hover:text-white'
-            }`}
-          >
-            <Train className="w-3.5 h-3.5 text-blue-400" />
-            <span>2. Transportation & Hubs</span>
-          </button>
-
-          {/* 3. INTERNATIONAL CUISINE */}
-          <button
-            onClick={() => setSelectedMetric('cuisine')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-metro ${
-              selectedMetric === 'cuisine'
-                ? 'bg-bvg-yellow text-bvg-dark shadow-md ring-2 ring-bvg-yellow/50'
-                : 'bg-bvg-gray text-gray-300 hover:text-white'
-            }`}
-          >
-            <Utensils className="w-3.5 h-3.5" />
-            <span>3. International Cuisine %</span>
-          </button>
-
-          {/* 4. FIBER INTERNET */}
-          <button
-            onClick={() => setSelectedMetric('fiber')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-metro ${
-              selectedMetric === 'fiber'
-                ? 'bg-bvg-yellow text-bvg-dark shadow-md ring-2 ring-bvg-yellow/50'
-                : 'bg-bvg-gray text-gray-300 hover:text-white'
-            }`}
-          >
-            <Wifi className="w-3.5 h-3.5" />
-            <span>4. Fiber Internet</span>
-          </button>
-
-          {/* 5. COFFEE PRICE */}
-          <button
-            onClick={() => setSelectedMetric('coffee')}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-metro ${
-              selectedMetric === 'coffee'
-                ? 'bg-bvg-yellow text-bvg-dark shadow-md ring-2 ring-bvg-yellow/50'
-                : 'bg-bvg-gray text-gray-300 hover:text-white'
-            }`}
-          >
-            <Coffee className="w-3.5 h-3.5" />
-            <span>5. Flat White €</span>
-          </button>
+      {/* Direct Map Controls Bar - Permanent BVG Yellow metrics on a single row across all widths */}
+      <div className="bg-bvg-gray/40 p-3.5 rounded-xl border border-white/10 space-y-2.5">
+        {/* 5 Master Categories - Strictly single horizontal row */}
+        <div className="flex flex-nowrap items-center gap-1.5 lg:gap-2 overflow-x-auto no-scrollbar p-1.5 rounded-xl border-2 border-bvg-yellow/55 bg-bvg-yellow/[0.04]">
+          {metricButtons.map((btn) => {
+            const Icon = btn.icon;
+            const isActive = selectedMetric === btn.id;
+            return (
+              <button
+                key={btn.id}
+                onClick={() => setSelectedMetric(btn.id)}
+                className={`flex-1 inline-flex items-center justify-center space-x-1.5 px-2.5 lg:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs lg:text-[13px] xl:text-sm font-extrabold transition-metro cursor-pointer min-h-[44px] border-2 whitespace-nowrap min-w-max lg:min-w-0 ${getMetricButtonClasses(isActive)}`}
+              >
+                <Icon className="w-3.5 h-3.5 lg:w-4 lg:h-4 flex-shrink-0" />
+                <span>{btn.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Right side sub-action: Room Category Slicer (when rent is selected) */}
+        {/* Room Category Slicer (Synced identically with Power BI Emerald/Cyan/Fuchsia, single row) */}
         {selectedMetric === 'rent' && (
-          <div className="flex items-center space-x-1.5 self-start sm:self-auto">
-            <span className="text-xs text-gray-400 font-semibold hidden md:inline">Type:</span>
-            <div className="flex space-x-1">
-              {['WG Room', '1-Room Studio (1+0)', '1-Bedroom Flat (1+1 / 1+2)'].map((room) => (
+          <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-2 overflow-x-auto no-scrollbar pt-0.5">
+            <span className="text-xs text-gray-300 font-bold whitespace-nowrap flex-shrink-0">Room Type:</span>
+            <div className="flex flex-nowrap items-center gap-2">
+              {[
+                {
+                  id: 'WG Room',
+                  label: 'WG Room',
+                  active: 'bg-emerald-400 text-[#0B0C12] border-emerald-200 ring-2 ring-emerald-400/50 shadow-lg shadow-emerald-500/30',
+                  inactive: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/55 hover:bg-emerald-500/35 hover:text-white'
+                },
+                {
+                  id: '1-Room Studio (1+0)',
+                  label: '1-Room Studio (1+0)',
+                  active: 'bg-cyan-400 text-[#0B0C12] border-cyan-200 ring-2 ring-cyan-400/50 shadow-lg shadow-cyan-500/30',
+                  inactive: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/55 hover:bg-cyan-500/35 hover:text-white'
+                },
+                {
+                  id: '1-Bedroom Flat (1+1 / 1+2)',
+                  label: '1-Bedroom Flat (1+1 / 1+2)',
+                  active: 'bg-fuchsia-400 text-[#0B0C12] border-fuchsia-200 ring-2 ring-fuchsia-400/50 shadow-lg shadow-fuchsia-500/30',
+                  inactive: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/55 hover:bg-fuchsia-500/35 hover:text-white'
+                }
+              ].map((room) => (
                 <button
-                  key={room}
-                  onClick={() => setSelectedRoomFilter(room)}
-                  className={`text-xs px-2.5 py-1 rounded-md font-bold transition-metro ${
-                    selectedRoomFilter === room
-                      ? 'bg-bvg-yellow text-bvg-dark shadow'
-                      : 'bg-white/5 text-gray-400 hover:text-white'
+                  key={room.id}
+                  onClick={() => setSelectedRoomFilter(room.id)}
+                  className={`text-xs sm:text-sm px-3.5 py-2 rounded-xl font-extrabold transition-metro border-2 cursor-pointer min-h-[44px] whitespace-nowrap flex-shrink-0 ${
+                    selectedRoomFilter === room.id ? room.active : room.inactive
                   }`}
                 >
-                  {room === 'WG Room' ? 'WG' : room === '1-Room Studio (1+0)' ? 'Studio' : '1-Bed Flat'}
+                  {room.label}
                 </button>
               ))}
             </div>
@@ -226,8 +206,8 @@ export default function BerlinDistrictMap() {
       {/* Main Grid: Leaflet Map & Interactive District Detail Card */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
-        {/* Leaflet Map Canvas (col-span-2) */}
-        <div className="lg:col-span-2 h-[560px] rounded-xl overflow-hidden border border-white/10 relative shadow-inner">
+        {/* Leaflet Map Canvas (col-span-2) - isolate keeps map z-indices strictly below sticky header & modals */}
+        <div className="lg:col-span-2 h-[560px] rounded-xl overflow-hidden border border-white/10 relative isolate z-0 shadow-inner">
           <MapContainer
             center={[52.5150, 13.4050]}
             zoom={11}
@@ -306,6 +286,7 @@ export default function BerlinDistrictMap() {
                   eventHandlers={{
                     click: () => {
                       setActiveDistrict(d);
+                      setIsRestaurantExpanded(false);
                       if (window.innerWidth < 1024) {
                         const el = document.getElementById('district-detail-card');
                         if (el) {
@@ -316,38 +297,14 @@ export default function BerlinDistrictMap() {
                   }}
                 >
                   <Tooltip permanent={false} direction="top" offset={[0, -10]}>
-                    <div className="text-xs font-bold text-gray-900 min-w-[190px]">
-                      <div className="flex items-center justify-between border-b pb-1 mb-1">
-                        <span className="font-black">{d.district_name}</span>
-                        <span className="text-[9px] font-mono px-1 rounded bg-gray-100 text-gray-700">
-                          {d.inside_ringbahn ? 'Zone A' : 'Zone B'}
-                        </span>
-                      </div>
-                      
-                      <div className="text-[10px] text-gray-700 font-normal space-y-1">
-                        {/* Top 2 Nearest Stations in Tooltip */}
-                        <div className="bg-amber-50 p-1.5 rounded border border-amber-200 text-[10px]">
-                          <span className="font-bold text-amber-900 block">🚉 Nearest 2 Major Hubs:</span>
-                          <div className="flex items-center justify-between text-gray-800 pt-0.5">
-                            <span>1. {d.nearest_hubs[0].name}</span>
-                            <strong className="text-amber-700 font-mono">{d.nearest_hubs[0].mins}m</strong>
-                          </div>
-                          <div className="flex items-center justify-between text-gray-800">
-                            <span>2. {d.nearest_hubs[1].name}</span>
-                            <strong className="text-amber-700 font-mono">{d.nearest_hubs[1].mins}m</strong>
-                          </div>
-                        </div>
-
-                        <div className="font-semibold text-gray-900 pt-0.5">
-                          {selectedMetric === 'transit' && `To Alex: ${d.transit_to_alex_min}m | To Hbf: ${d.transit_hubs?.hauptbahnhof || 15}m`}
-                          {selectedMetric === 'rent' && `${selectedRoomFilter}: €${selectedRoomFilter === 'WG Room' ? d.rent_wg : selectedRoomFilter === '1-Room Studio (1+0)' ? d.rent_studio : d.rent_flat}`}
-                          {selectedMetric === 'cuisine' && `Int. Cuisine: %${d.foreign_cuisine_pct}`}
-                          {selectedMetric === 'fiber' && `Fiber FTTH: %${d.fiber_internet_pct}`}
-                          {selectedMetric === 'coffee' && `Flat White: €${d.flat_white_price_eur.toFixed(2)}`}
-                        </div>
-                        <div className="text-gray-500">
-                          Anmeldung: ~{d.anmeldung_weeks} wks wait ({d.anmeldung_ease}/5 ease)
-                        </div>
+                    <div className="text-xs font-bold text-gray-900 min-w-[140px] py-0.5">
+                      <div className="font-black text-sm text-gray-900">{d.district_name}</div>
+                      <div className="text-xs font-semibold text-gray-700 mt-0.5">
+                        {selectedRoomFilter === 'WG Room'
+                          ? `WG Room: €${d.rent_wg}`
+                          : selectedRoomFilter === '1-Room Studio (1+0)'
+                          ? `Studio (1+0): €${d.rent_studio}`
+                          : `1-Bed Flat: €${d.rent_flat}`}
                       </div>
                     </div>
                   </Tooltip>
@@ -356,8 +313,8 @@ export default function BerlinDistrictMap() {
             })}
           </MapContainer>
 
-          {/* Top-Right Floating Control: 24h Transportation Routes Button */}
-          <div className="absolute top-3 right-3 z-[1000]">
+          {/* Top-Right Floating Control: 24h Transportation Routes Button (contained inside map stacking context) */}
+          <div className="absolute top-3 right-3 z-[450]">
             <button
               onClick={() => setShowNightTransit(!showNightTransit)}
               className={`text-xs px-3 py-1.5 rounded-lg font-bold transition-metro border flex items-center space-x-1.5 shadow-xl backdrop-blur-md cursor-pointer ${
@@ -372,7 +329,7 @@ export default function BerlinDistrictMap() {
           </div>
 
           {/* Map Overlay Quick Legend */}
-          <div className="absolute bottom-3 left-3 bg-bvg-dark/95 backdrop-blur-md border border-white/10 p-2.5 rounded-lg text-xs z-[1000] text-gray-200 shadow-xl">
+          <div className="absolute bottom-3 left-3 bg-bvg-dark/95 backdrop-blur-md border border-white/10 p-2.5 rounded-lg text-xs z-[450] text-gray-200 shadow-xl">
             <div className="text-[10px] font-bold uppercase text-gray-400 mb-1 flex items-center justify-between">
               <span>{selectedMetric === 'transit' ? 'Transit Speed to Hubs' : selectedMetric === 'rent' ? '4-Tier Relative Scale (25% Quartiles)' : '4-Tier Relative Scale'}</span>
               <span className="text-[9px] text-amber-400 font-bold ml-2">
@@ -413,21 +370,12 @@ export default function BerlinDistrictMap() {
           {activeDistrict ? (
             <div className="space-y-4">
               <div>
-                <div className="flex items-center justify-between">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                    activeDistrict.inside_ringbahn 
-                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' 
-                      : 'bg-cyan-500/10 text-cyan-300 border border-cyan-500/30'
-                  }`}>
-                    {activeDistrict.inside_ringbahn ? 'Inside Ringbahn (Zone A)' : 'Outer Ring (Zone B)'}
-                  </span>
-                  <span className="text-xs text-gray-400 font-mono">Borough: {activeDistrict.borough}</span>
-                </div>
-                <h3 className="text-2xl font-black text-white mt-1">{activeDistrict.district_name}</h3>
-                <p className="text-xs text-gray-400">{activeDistrict.district_name}, Berlin</p>
+                <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                  {activeDistrict.district_name}
+                </h3>
 
                 {/* Vibe Tags Badge Row */}
-                <div className="flex flex-wrap gap-1.5 pt-2">
+                <div className="flex flex-wrap gap-1.5 pt-2.5">
                   {activeDistrict.vibe_tags.map((tag, tIdx) => (
                     <span key={tIdx} className="text-[10px] bg-white/5 border border-white/10 text-bvg-yellow px-2 py-0.5 rounded-md font-medium">
                       #{tag}
@@ -436,84 +384,115 @@ export default function BerlinDistrictMap() {
                 </div>
               </div>
 
-              {/* 🚉 HIGHLIGHTED: NEAREST 2 STATIONS & COMPLETE 6-HUB TRANSIT TIMES */}
-              <div className="bg-amber-500/10 border border-amber-500/30 p-3.5 rounded-xl space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-amber-400 flex items-center space-x-1.5">
-                    <Train className="w-4 h-4" />
-                    <span>Nearest 2 Major Rail Hubs</span>
+              <div className="space-y-3 text-xs">
+                {/* 1. TOP: Average Monthly Rent (All-in) */}
+                <div className="bg-bvg-dark/80 p-3.5 rounded-xl border border-bvg-yellow/25 space-y-2">
+                  <div className="font-bold text-gray-200 flex items-center justify-between">
+                    <span>Average Monthly Rent (All-in)</span>
+                    <Home className="w-4 h-4 text-bvg-yellow" />
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-center pt-1 font-mono">
+                    <div className="bg-white/5 p-2 rounded-lg border border-white/5">
+                      <div className="text-[10px] text-gray-400 uppercase">WG Room</div>
+                      <div className="text-sm font-black text-white mt-0.5">€{activeDistrict.rent_wg}</div>
+                    </div>
+                    <div className="bg-white/5 p-2 rounded-lg border border-white/5">
+                      <div className="text-[10px] text-gray-400 uppercase">Studio (1+0)</div>
+                      <div className="text-sm font-black text-white mt-0.5">€{activeDistrict.rent_studio}</div>
+                    </div>
+                    <div className="bg-white/5 p-2 rounded-lg border border-white/5">
+                      <div className="text-[10px] text-gray-400 uppercase">1-Bed Flat</div>
+                      <div className="text-sm font-black text-white mt-0.5">€{activeDistrict.rent_flat}</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Restaurant Features (Expanded space + Show more toggle) */}
+                <div className="bg-bvg-dark/80 p-3.5 rounded-xl border border-white/10 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center space-x-2">
+                      <span className="w-7 h-7 rounded-lg bg-bvg-yellow/15 border border-bvg-yellow/30 flex items-center justify-center flex-shrink-0">
+                        <Utensils className="w-4 h-4 text-bvg-yellow" />
+                      </span>
+                      <div>
+                        <div className="font-extrabold text-sm text-white">Restaurant Features</div>
+                        <div className="text-[11px] text-gray-400">
+                          %{activeDistrict.foreign_cuisine_pct} International • {activeDistrict.total_verified_restaurants || '120+'} Verified Venues
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-xs bg-white/5 p-3 rounded-lg border border-white/5 space-y-2 leading-relaxed">
+                    <div>
+                      <span className="text-gray-400 font-semibold">Primary Cuisine: </span>
+                      <span className="text-bvg-yellow font-bold">{activeDistrict.primary_cuisine}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-400 font-semibold">Famous Specialties: </span>
+                      <span className={`text-white font-medium ${!isRestaurantExpanded ? 'line-clamp-2' : ''}`}>
+                        {activeDistrict.famous_specialty}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-gray-400 font-semibold">Food &amp; Street Hotspot: </span>
+                      <span className="text-amber-200 font-medium">{activeDistrict.top_street_hotspot}</span>
+                    </div>
+
+                    {isRestaurantExpanded && (
+                      <div className="pt-2 mt-1 border-t border-white/10 space-y-1.5 text-[11px]">
+                        {activeDistrict.secondary_cuisine && (
+                          <div>
+                            <span className="text-gray-400 font-semibold">Secondary Scene: </span>
+                            <span className="text-gray-200">{activeDistrict.secondary_cuisine}</span>
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between text-gray-300 pt-0.5">
+                          <span>International vs. German Mix:</span>
+                          <span className="font-mono font-bold text-white">
+                            {activeDistrict.foreign_cuisine_pct}% / {activeDistrict.german_cuisine_pct ?? (100 - activeDistrict.foreign_cuisine_pct)}%
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-gray-300">
+                          <span>Avg. Flat White Price:</span>
+                          <span className="font-mono font-bold text-bvg-yellow">€{activeDistrict.flat_white_price_eur.toFixed(2)}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsRestaurantExpanded(prev => !prev)}
+                    className="w-full py-1.5 px-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 hover:border-bvg-yellow/40 text-[11px] font-bold text-bvg-yellow flex items-center justify-center space-x-1.5 transition-metro cursor-pointer"
+                  >
+                    <span>{isRestaurantExpanded ? 'Show Less Dining Details' : 'View Full Restaurant & Dining Details'}</span>
+                    {isRestaurantExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+
+                {/* 3. Late Night Spätis (No Fiber card) */}
+                <div className="bg-bvg-dark/80 p-3 rounded-xl border border-white/10 flex items-center justify-between">
+                  <div className="flex items-center space-x-2.5">
+                    <span className="w-8 h-8 rounded-lg bg-bvg-yellow/10 border border-bvg-yellow/25 flex items-center justify-center">
+                      <Store className="w-4 h-4 text-bvg-yellow" />
+                    </span>
+                    <div>
+                      <div className="text-[11px] text-gray-400 font-semibold">Late Night Spätis</div>
+                      <div className="text-base font-black text-white">{activeDistrict.spati_count} Spätis</div>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-white/5 text-gray-300 border border-white/10">
+                    24/7 Kiez Supply
                   </span>
-                  <span className="text-[10px] text-gray-400 font-mono">Direct BVG/S-Bahn</span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-0.5">
-                  <div className="bg-bvg-dark/80 p-2.5 rounded-lg border border-white/5">
-                    <div className="text-[10px] text-gray-400 uppercase font-bold">1st Nearest Hub</div>
-                    <div className="text-sm font-black text-white mt-0.5">{activeDistrict.nearest_hubs[0].name}</div>
-                    <div className="text-xs font-mono font-bold text-emerald-400">~{activeDistrict.nearest_hubs[0].mins} minutes</div>
-                  </div>
-
-                  <div className="bg-bvg-dark/80 p-2.5 rounded-lg border border-white/5">
-                    <div className="text-[10px] text-gray-400 uppercase font-bold">2nd Nearest Hub</div>
-                    <div className="text-sm font-black text-white mt-0.5">{activeDistrict.nearest_hubs[1].name}</div>
-                    <div className="text-xs font-mono font-bold text-cyan-400">~{activeDistrict.nearest_hubs[1].mins} minutes</div>
-                  </div>
-                </div>
-
-                {/* Full 6 Hub Breakdown */}
-                <div className="pt-2 border-t border-white/10">
-                  <div className="text-[10px] font-bold text-gray-400 uppercase mb-1.5">
-                    Commute to All 6 Major Berlin Hubs:
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] font-mono">
-                    <div className="bg-black/30 p-1 rounded border border-white/5">
-                      <span className="text-gray-400 block">Alex:</span>
-                      <strong className="text-white">{activeDistrict.transit_hubs?.alexanderplatz || activeDistrict.transit_to_alex_min}m</strong>
-                    </div>
-                    <div className="bg-black/30 p-1 rounded border border-white/5">
-                      <span className="text-gray-400 block">Hbf:</span>
-                      <strong className="text-white">{activeDistrict.transit_hubs?.hauptbahnhof || 15}m</strong>
-                    </div>
-                    <div className="bg-black/30 p-1 rounded border border-white/5">
-                      <span className="text-gray-400 block">Ostkreuz:</span>
-                      <strong className="text-white">{activeDistrict.transit_hubs?.ostkreuz || 14}m</strong>
-                    </div>
-                    <div className="bg-black/30 p-1 rounded border border-white/5">
-                      <span className="text-gray-400 block">Südkreuz:</span>
-                      <strong className="text-white">{activeDistrict.transit_hubs?.suedkreuz || 18}m</strong>
-                    </div>
-                    <div className="bg-black/30 p-1 rounded border border-white/5">
-                      <span className="text-gray-400 block">Gesundbr.:</span>
-                      <strong className="text-white">{activeDistrict.transit_hubs?.gesundbrunnen || 18}m</strong>
-                    </div>
-                    <div className="bg-black/30 p-1 rounded border border-white/5">
-                      <span className="text-gray-400 block">Zoo Garten:</span>
-                      <strong className="text-white">{activeDistrict.transit_hubs?.zoo_garten || 20}m</strong>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-2.5 text-xs">
-                {/* Flat-Hunting Difficulty & Registration Score Banner */}
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-bvg-dark/70 p-2.5 rounded-lg border border-white/5">
-                    <div className="text-[10px] text-gray-400 flex items-center justify-between">
-                      <span>Rental Competition</span>
-                      <AlertTriangle className="w-3 h-3 text-amber-400" />
-                    </div>
-                    <div className="text-sm font-extrabold text-white mt-1">
-                      {activeDistrict.hunting_difficulty} / 5
-                    </div>
-                    <div className="text-[10px] text-amber-400 font-medium">
-                      {activeDistrict.hunting_difficulty_label}
-                    </div>
-                  </div>
-
-                  <div className="bg-bvg-dark/70 p-2.5 rounded-lg border border-white/5">
+                {/* 4. BOTTOM: Anmeldung Wait & Rental Competition */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="bg-bvg-dark/80 p-3 rounded-xl border border-white/10">
                     <div className="text-[10px] text-gray-400 flex items-center justify-between">
                       <span>Anmeldung Wait</span>
-                      <FileCheck className="w-3 h-3 text-emerald-400" />
+                      <FileCheck className="w-3.5 h-3.5 text-emerald-400" />
                     </div>
                     <div className="text-sm font-extrabold text-white mt-1">
                       ~{activeDistrict.anmeldung_weeks} Weeks
@@ -522,64 +501,18 @@ export default function BerlinDistrictMap() {
                       Ease Score: {activeDistrict.anmeldung_ease}/5
                     </div>
                   </div>
-                </div>
 
-                {/* Rent Stats */}
-                <div className="bg-bvg-dark/70 p-3 rounded-lg border border-white/5 space-y-1.5">
-                  <div className="font-bold text-gray-300 flex items-center justify-between">
-                    <span>Average Monthly Rent (All-in)</span>
-                    <Home className="w-3.5 h-3.5 text-bvg-yellow" />
-                  </div>
-                  <div className="grid grid-cols-3 gap-1 text-center pt-1 font-mono">
-                    <div className="bg-white/5 p-1 rounded">
-                      <div className="text-[9px] text-gray-400 uppercase">WG Room</div>
-                      <div className="font-bold text-white">€{activeDistrict.rent_wg}</div>
+                  <div className="bg-bvg-dark/80 p-3 rounded-xl border border-white/10">
+                    <div className="text-[10px] text-gray-400 flex items-center justify-between">
+                      <span>Rental Competition</span>
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
                     </div>
-                    <div className="bg-white/5 p-1 rounded">
-                      <div className="text-[9px] text-gray-400 uppercase">Studio (1+0)</div>
-                      <div className="font-bold text-white">€{activeDistrict.rent_studio}</div>
+                    <div className="text-sm font-extrabold text-white mt-1">
+                      {activeDistrict.hunting_difficulty} / 5
                     </div>
-                    <div className="bg-white/5 p-1 rounded">
-                      <div className="text-[9px] text-gray-400 uppercase">1-Bed Flat</div>
-                      <div className="font-bold text-white">€{activeDistrict.rent_flat}</div>
+                    <div className="text-[10px] text-amber-400 font-medium">
+                      {activeDistrict.hunting_difficulty_label}
                     </div>
-                  </div>
-                </div>
-
-                {/* Cuisine Metric & Specialties */}
-                <div className="bg-bvg-dark/70 p-3 rounded-lg border border-white/5 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <Utensils className="w-4 h-4 text-bvg-yellow" />
-                      <div>
-                        <div className="font-bold text-gray-200">Culinary Profile</div>
-                        <div className="text-[10px] text-gray-400">%{activeDistrict.foreign_cuisine_pct} International Dining</div>
-                      </div>
-                    </div>
-                    <span className="text-xs font-extrabold text-bvg-yellow font-mono text-right max-w-[150px] truncate">{activeDistrict.primary_cuisine}</span>
-                  </div>
-                  <div className="text-[11px] bg-white/5 p-2 rounded border border-white/5 space-y-1">
-                    <div><span className="text-gray-400 font-semibold">Specialty:</span> <span className="text-white font-medium">{activeDistrict.famous_specialty}</span></div>
-                    <div><span className="text-gray-400 font-semibold">Street Hotspot:</span> <span className="text-bvg-yellow font-medium">{activeDistrict.top_street_hotspot}</span></div>
-                  </div>
-                </div>
-
-                {/* Fiber FTTH & Spätis */}
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-bvg-dark/70 p-2.5 rounded-lg border border-white/5">
-                    <div className="text-[10px] text-gray-400 flex items-center space-x-1">
-                      <Wifi className="w-3 h-3 text-cyan-400" />
-                      <span>Fiber FTTH</span>
-                    </div>
-                    <div className="text-base font-extrabold text-cyan-400 mt-0.5">%{activeDistrict.fiber_internet_pct}</div>
-                  </div>
-
-                  <div className="bg-bvg-dark/70 p-2.5 rounded-lg border border-white/5">
-                    <div className="text-[10px] text-gray-400 flex items-center space-x-1">
-                      <Store className="w-3 h-3 text-bvg-yellow" />
-                      <span>Late Night Spätis</span>
-                    </div>
-                    <div className="text-base font-extrabold text-white mt-0.5">{activeDistrict.spati_count} Spätis</div>
                   </div>
                 </div>
               </div>
@@ -591,13 +524,13 @@ export default function BerlinDistrictMap() {
               </div>
               <h4 className="font-bold text-white text-sm">Select a District on the Map</h4>
               <p className="text-xs text-gray-400 max-w-xs leading-relaxed">
-                Click any circle marker to view direct commute times to all 6 major Berlin rail hubs (Hbf, Ostkreuz, Alex, Südkreuz, Zoo, Gesundbrunnen) plus rental and vibe stats.
+                Click any circle marker to view average rents, restaurant features, late-night Späti count, and Anmeldung / rental competition metrics.
               </p>
             </div>
           )}
 
           <div className="pt-2 border-t border-white/5 text-[10px] text-gray-500">
-            Click markers to pan and inspect district transit matrix.
+            Click any district marker to inspect local rents and neighborhood profile.
           </div>
         </div>
       </div>

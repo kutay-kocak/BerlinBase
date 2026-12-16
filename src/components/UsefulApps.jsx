@@ -16,12 +16,31 @@ export default function UsefulApps() {
 
   // Main Categories for Expat Life Hacks & Apps
   const categories = [
-    { id: 'all', label: 'All Life Hacks' },
-    { id: 'money', label: 'Fintech & Money Transfer' },
-    { id: 'savings', label: 'Food & Daily Savings' },
-    { id: 'logistics', label: 'Moving & Second-Hand' },
-    { id: 'contracts', label: 'Contract Optimization' }
+    { id: 'all', label: 'All Life Hacks', color: 'yellow' },
+    { id: 'money', label: 'Fintech & Money Transfer', color: 'emerald' },
+    { id: 'savings', label: 'Food & Daily Savings', color: 'amber' },
+    { id: 'logistics', label: 'Moving & Second-Hand', color: 'orange' },
+    { id: 'contracts', label: 'Contract Optimization', color: 'cyan' }
   ];
+
+  // Permanent 1. U-Bahn Multi-Color styling for Useful Apps sub-tabs
+  const getAppsTabClass = (cat, isActive) => {
+    const activeMap = {
+      yellow: 'bg-bvg-yellow text-bvg-dark border-bvg-yellow shadow-lg shadow-bvg-yellow/25',
+      emerald: 'bg-emerald-400 text-[#0B0C12] border-emerald-300 shadow-lg shadow-emerald-400/25',
+      amber: 'bg-amber-400 text-[#0B0C12] border-amber-300 shadow-lg shadow-amber-400/25',
+      orange: 'bg-orange-400 text-[#0B0C12] border-orange-300 shadow-lg shadow-orange-400/25',
+      cyan: 'bg-cyan-400 text-[#0B0C12] border-cyan-300 shadow-lg shadow-cyan-400/25',
+    };
+    const inactiveMap = {
+      yellow: 'bg-bvg-yellow/15 text-[#FDE047] border-bvg-yellow/45 hover:bg-bvg-yellow/25',
+      emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/45 hover:bg-emerald-500/25',
+      amber: 'bg-amber-500/15 text-amber-300 border-amber-400/45 hover:bg-amber-500/25',
+      orange: 'bg-orange-500/15 text-orange-300 border-orange-400/45 hover:bg-orange-500/25',
+      cyan: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/45 hover:bg-cyan-500/25',
+    };
+    return isActive ? activeMap[cat.color] : inactiveMap[cat.color];
+  };
 
   // Museum Subcategories
   const museumSubcategories = [
@@ -135,12 +154,9 @@ export default function UsefulApps() {
                 <Smartphone className="w-5 h-5" />
               </span>
               <h2 className="text-2xl font-black text-white tracking-tight">
-                Useful Apps & Expat Life Hacks
+                Useful Apps &amp; Expat Life Hacks
               </h2>
             </div>
-            <p className="text-xs sm:text-sm text-gray-400 mt-1 max-w-2xl">
-              Curated tools to thrive in Berlin: avoid bank queue deadlocks, furnish on a budget, rescue food, and optimize contracts.
-            </p>
           </div>
 
           <div className="bg-bvg-gray/60 border border-white/10 px-4 py-2.5 rounded-xl text-left sm:text-right">
@@ -149,30 +165,30 @@ export default function UsefulApps() {
           </div>
         </div>
 
-        {/* Category Pills - Multi-line Wrap / Chip Grid for effortless mobile access */}
-        <div className="flex flex-wrap gap-2 pt-6 border-t border-white/10 mt-6">
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setSelectedCategory(c.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-metro cursor-pointer flex-shrink-0 ${
-                selectedCategory === c.id
-                  ? 'bg-bvg-yellow text-bvg-dark shadow-md ring-2 ring-bvg-yellow/20'
-                  : 'bg-bvg-gray/40 text-gray-300 hover:text-white border border-white/5 hover:border-white/20'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
+        {/* Category Pills - Permanent U-Bahn Multi-Color, single row across all widths */}
+        <div className="pt-5 border-t border-white/10 mt-5">
+          <div className="flex flex-nowrap gap-1.5 lg:gap-2 p-2 rounded-xl border-2 border-white/20 bg-white/[0.03] overflow-x-auto no-scrollbar">
+            {categories.map((c) => {
+              const isActive = selectedCategory === c.id;
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedCategory(c.id)}
+                  className={`flex-1 inline-flex items-center justify-center text-center px-3 xl:px-4 py-3 rounded-lg text-xs sm:text-[13px] xl:text-[15px] font-extrabold transition-metro cursor-pointer min-h-[50px] border leading-tight whitespace-nowrap min-w-max lg:min-w-0 ${getAppsTabClass(c, isActive)}`}
+                >
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {/* APPS SECTION */}
       <div className="space-y-4 pt-4">
         <div className="border-b border-white/10 pb-2">
-          <h3 className="text-lg font-black text-white">Daily Expat Tools & Apps</h3>
-          <p className="text-xs text-gray-400">Practical apps for finances, moving, second-hand furniture and groceries.</p>
-          </div>
+          <h3 className="text-lg font-black text-white">Daily Expat Tools &amp; Apps</h3>
+        </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredApps.map((app) => (
@@ -247,9 +263,6 @@ export default function UsefulApps() {
                     Annual Rule
                   </span>
                 </div>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  In Germany, landlords rarely include electricity in Warmmiete. Staying on default tariffs costs up to 40% more.
-                </p>
               </div>
             </div>
 
@@ -262,10 +275,12 @@ export default function UsefulApps() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs font-bold text-gray-300">
-                <span>Annual Electricity Consumption (kWh)</span>
-                <span className="text-cyan-400 font-mono text-sm">{electricityKwh} kWh</span>
+            <div className="space-y-3 bg-[#1E2233] border border-cyan-400/35 rounded-xl p-4 shadow-inner">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs sm:text-sm font-bold text-gray-200">Annual Electricity Consumption</span>
+                <span className="text-cyan-300 font-mono text-base font-black px-2.5 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/40">
+                  {electricityKwh.toLocaleString()} kWh
+                </span>
               </div>
               <input
                 type="range"
@@ -274,12 +289,16 @@ export default function UsefulApps() {
                 step="250"
                 value={electricityKwh}
                 onChange={(e) => setElectricityKwh(Number(e.target.value))}
-                className="w-full h-2 bg-bvg-dark rounded-lg appearance-none cursor-pointer accent-cyan-400"
+                aria-label="Adjust annual electricity consumption in kWh"
+                className="w-full electricity-range-slider cursor-pointer"
+                style={{
+                  background: `linear-gradient(to right, #06b6d4 0%, #22d3ee ${((electricityKwh - 1000) / (4500 - 1000)) * 100}%, #3f455c ${((electricityKwh - 1000) / (4500 - 1000)) * 100}%, #3f455c 100%)`
+                }}
               />
-              <div className="flex justify-between text-[10px] text-gray-500">
-                <span>1-Person WG (1,200 kWh)</span>
-                <span>Couple Flat (2,500 kWh)</span>
-                <span>Family (3,800+ kWh)</span>
+              <div className="flex justify-between text-[11px] text-gray-300 font-medium">
+                <span>1-Person WG (1,200)</span>
+                <span className="text-cyan-300 font-bold">↔ Slide kWh</span>
+                <span>Family (3,800+)</span>
               </div>
             </div>
 

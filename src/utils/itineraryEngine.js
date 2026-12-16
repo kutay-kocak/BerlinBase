@@ -1,8 +1,127 @@
-import { DISTRICT_CLUSTERS, BERLIN_EVENTS } from '../data/itinerary/itineraryCatalog';
+import { DISTRICT_CLUSTERS, BERLIN_EVENTS } from '../data/itinerary/itineraryCatalog.js';
+import { parseTravelPreferences } from './preferenceMatcher.js';
+
+const SOBER_EVENING_SPOTS = {
+  mitte: {
+    name: 'Tadshikische Teestube & Spree Promenade',
+    area: 'Mitte (Oranienburger Str.)',
+    price: '€€',
+    note: 'Alcohol-free historic tea salon with samovar brews, followed by an evening walk along the Spree',
+    mapQuery: 'Tadshikische Teestube Berlin',
+    indoor: true
+  },
+  kreuzberg: {
+    name: 'Companion Tea & Landwehr Canal Sunset Walk',
+    area: 'Kreuzberg (Maybachufer)',
+    price: '€€',
+    note: 'Direct-trade artisanal tea bar and cheesecake stop paired with a scenic canal stroll',
+    mapQuery: 'Companion Coffee Berlin',
+    indoor: true
+  },
+  friedrichshain: {
+    name: 'Holzmarkt 25 Riverside Terrace & Artisan Bakery',
+    area: 'Friedrichshain (Spree Waterfront)',
+    price: '€',
+    note: 'Creative wooden riverside village offering craft sodas, specialty teas, and Spree sunset views',
+    mapQuery: 'Holzmarkt 25 Berlin',
+    indoor: true
+  },
+  prenzlauer_berg: {
+    name: 'Kollwitzplatz Artisan Gelato & Water Tower Walk',
+    area: 'Prenzlauer Berg',
+    price: '€',
+    note: 'Relaxed alcohol-free evening around historic Wasserturm and leafy Kollwitzkiez cafés',
+    mapQuery: 'Kollwitzplatz Berlin',
+    indoor: true
+  }
+};
+
+const ARCHITECTURE_HIGHLIGHTS = {
+  mitte: {
+    name: 'Neue Nationalgalerie (Mies van der Rohe — Bauhaus Icon)',
+    area: 'Mitte / Kulturforum',
+    mapQuery: 'Neue Nationalgalerie Berlin',
+    detail: 'Bauhaus & modernist glass-and-steel architectural icon designed by Ludwig Mies van der Rohe.'
+  },
+  kreuzberg: {
+    name: 'Jewish Museum Berlin (Daniel Libeskind Architecture)',
+    area: 'Kreuzberg',
+    mapQuery: 'Jewish Museum Berlin',
+    detail: 'Iconic zinc-clad deconstructivist architecture featuring the dramatic Memory Void & Garden of Exile.'
+  },
+  friedrichshain: {
+    name: 'Karl-Marx-Allee & Kino International (Post-War Modernism)',
+    area: 'Friedrichshain',
+    mapQuery: 'Karl Marx Allee Berlin',
+    detail: 'Monumental 1950s–60s architectural boulevard blending classicist and mid-century modernist facades.'
+  },
+  prenzlauer_berg: {
+    name: 'Kulturbrauerei Historic Brick Brewery Architecture',
+    area: 'Prenzlauer Berg',
+    mapQuery: 'Kulturbrauerei Berlin',
+    detail: 'Preserved 19th-century red-brick industrial architecture transformed into cultural courtyards.'
+  }
+};
+
+// Real Berlin specialty venues injected for targeted user preferences (30-category engine)
+const TARGETED_VENUES = {
+  vintage_thrift: {
+    mitte: { name: 'Humana Vintage & Picknweight (Mitte)', area: 'Mitte (Alte Schönhauser Str.)', price: '€€', detail: 'Curated vintage kilo shops & iconic multi-floor Berlin thrift treasure hunting.', mapQuery: 'Picknweight Mitte Berlin' },
+    kreuzberg: { name: 'Colors Kleidermarkt & Nowkoelln Vintage', area: 'Kreuzberg (Bergmannstr.)', price: '€', detail: 'Classic Kreuzberg vintage clothing loft & Bergmannkiez second-hand boutiques.', mapQuery: 'Bergmannstraße Vintage Berlin' },
+    friedrichshain: { name: 'Humana Flagship (Frankfurter Tor) & RAW Flea Market', area: 'Friedrichshain', price: '€', detail: 'Europe’s largest 5-story vintage department store paired with RAW/Boxi flea market stroll.', mapQuery: 'Humana Frankfurter Tor Berlin' },
+    prenzlauer_berg: { name: 'Mauerpark Flea Market & Arkonaplatz Antiques', area: 'Prenzlauer Berg', price: '€', detail: 'Berlin’s legendary vintage, mid-century lamps & analog flea market corridor.', mapQuery: 'Mauerpark Flohmarkt Berlin' }
+  },
+  vinyl_records: {
+    mitte: { name: 'Dussmann Vinyl Dept & Melting Point Records', area: 'Mitte', price: '€€', detail: 'Massive vinyl cellar plus curated electronic & funk second-hand crates.', mapQuery: 'Dussmann das KulturKaufhaus Berlin' },
+    kreuzberg: { name: 'Hard Wax & Space Hall Records', area: 'Kreuzberg', price: '€€', detail: 'World-famous Berlin techno/dub vinyl institution & legendary 2-floor record store.', mapQuery: 'Hard Wax Berlin' },
+    friedrichshain: { name: 'Bikini Waxx & Boxhagener Vinyl Stalls', area: 'Friedrichshain', price: '€€', detail: 'Dig for rare house, techno, jazz & indie pressings around Boxhagener Platz.', mapQuery: 'Boxhagener Platz Berlin' },
+    prenzlauer_berg: { name: 'Oye Records (Oderberger Str.)', area: 'Prenzlauer Berg', price: '€€', detail: 'Beloved independent Berlin record shop known for house, disco, hip-hop & rare grooves.', mapQuery: 'Oye Records Berlin' }
+  },
+  jazz_live_music: {
+    mitte: { name: 'b-flat Acoustic Music & Jazz Club', area: 'Mitte (Dircksenstr.)', price: '€€', detail: 'Berlin’s iconic live jazz club hosting nightly quartets, acoustic sets & jam sessions.', mapQuery: 'b-flat Jazz Club Berlin' },
+    kreuzberg: { name: 'Yorckschlösschen Live Jazz & Blues', area: 'Kreuzberg (Yorckstr.)', price: '€€', detail: 'Historic wooden jazz pub & beer garden famous for live swing, jazz & blues nights.', mapQuery: 'Yorckschlösschen Berlin' },
+    friedrichshain: { name: 'Kantine am Berghain / Urban Spree Live Stage', area: 'Friedrichshain', price: '€€', detail: 'Intimate post-industrial live concerts, indie gigs & experimental live sets.', mapQuery: 'Urban Spree Berlin' },
+    prenzlauer_berg: { name: 'Donau115 / Kulturbrauerei Live Sessions', area: 'Prenzlauer Berg', price: '€€', detail: 'Cozy neighborhood live music & acoustic sessions inside historic brick halls.', mapQuery: 'Kulturbrauerei Berlin' }
+  },
+  wellness_spa: {
+    mitte: { name: 'Vabali Spa Berlin (Balinese Thermal Retreat)', area: 'Mitte (Near Hauptbahnhof)', price: '€€€', detail: 'Serene Balinese-inspired sauna village, heated outdoor pools & silent relaxation decks.', mapQuery: 'Vabali Spa Berlin' },
+    kreuzberg: { name: 'Liquidrom Thermal Bath & Underwater Music Dome', area: 'Kreuzberg (Möckernstr.)', price: '€€€', detail: 'Iconic dark concrete dome with warm saltwater pool, ambient underwater music & saunas.', mapQuery: 'Liquidrom Berlin' }
+  },
+  food_markets_street: {
+    mitte: { name: 'Arminiusmarkthalle (Historic Food Hall)', area: 'Mitte (Moabit)', price: '€€', detail: '1891 market hall packed with global street food kitchens, craft beer & fresh produce.', mapQuery: 'Arminiusmarkthalle Berlin' },
+    kreuzberg: { name: 'Markthalle Neun (Berlin’s Iconic Food Hall)', area: 'Kreuzberg (Eisenbahnstr.)', price: '€€', detail: 'Artisan bakeries, handmade pasta, local cheese & legendary Street Food Thursday.', mapQuery: 'Markthalle Neun Berlin' }
+  },
+  asian_global_dining: {
+    mitte: { name: 'Cocolo Ramen (Gipsstraße) & Wen Cheng Noodles', area: 'Mitte', price: '€€', detail: 'Authentic hand-pulled Biang Biang noodles & cult-favorite tonkotsu/veggie ramen.', mapQuery: 'Cocolo Ramen Mitte Berlin' },
+    kreuzberg: { name: 'Cocolo Ramen X-Berg & Umami Vietnamese', area: 'Kreuzberg', price: '€€', detail: 'Steaming canal-side ramen bowls, fresh pho & fragrant Vietnamese small plates.', mapQuery: 'Cocolo Ramen Kreuzberg Berlin' },
+    friedrichshain: { name: 'Chay Village (Vegan Asian) & 1990 Vegan Living', area: 'Friedrichshain (Boxhagener)', price: '€€', detail: 'Berlin’s signature Vietnamese vegan tapas, dumplings & aromatic pho bowls.', mapQuery: '1990 Vegan Living Berlin' },
+    prenzlauer_berg: { name: 'Wen Cheng Hand-Pulled Noodles (Schönhauser Allee)', area: 'Prenzlauer Berg', price: '€€', detail: 'Cult-famous chili oil hand-pulled noodles with crispy tofu or braised beef.', mapQuery: 'Wen Cheng Schönhauser Allee Berlin' }
+  },
+  wine_rooftop_bars: {
+    mitte: { name: 'Monkey Bar / Ora Natural Wine', area: 'Mitte / Tiergarten', price: '€€€', detail: 'Panoramic city skyline rooftop drinks or candlelit historic pharmacy wine bar.', mapQuery: 'Monkey Bar Berlin' },
+    kreuzberg: { name: 'JAJA Naked Wine & Klunkerkranich Rooftop', area: 'Kreuzberg / Neukölln', price: '€€', detail: 'Natural French/German wines & Berlin’s legendary parking-deck sunset rooftop garden.', mapQuery: 'Klunkerkranich Berlin' }
+  },
+  bookshops_coworking: {
+    mitte: { name: 'Dussmann das KulturKaufhaus & St. Oberholz', area: 'Mitte', price: '€', detail: '5-floor legendary Berlin bookstore (open late) & Berlin’s original laptop-friendly café.', mapQuery: 'Dussmann das KulturKaufhaus Berlin' },
+    kreuzberg: { name: 'Shakespeare & Sons (Books & Fresh Bagels)', area: 'Friedrichshain / Kreuzberg', price: '€', detail: 'Cozy English-language indie bookshop paired with freshly baked Montreal bagels & coffee.', mapQuery: 'Shakespeare and Sons Berlin' }
+  },
+  queer_lgbtq: {
+    mitte: { name: 'Schwules Museum (Queer History & Art)', area: 'Tiergarten / Mitte', price: '€', detail: 'One of the world’s largest museums dedicated to LGBTQ+ history, art & Berlin club heritage.', mapQuery: 'Schwules Museum Berlin' },
+    kreuzberg: { name: 'SO36 & Oranienstraße Queer Kiez Walk', area: 'Kreuzberg', price: '€', detail: 'Iconic queer-welcoming cultural hub, indie bookshops & historic community bars.', mapQuery: 'SO36 Berlin' }
+  },
+  opera_classical: {
+    mitte: { name: 'Berliner Philharmonie & Konzerthaus Gendarmenmarkt', area: 'Mitte / Kulturforum', price: '€€', detail: 'World-acclaimed symphony acoustics & grand neoclassical concert hall.', mapQuery: 'Berliner Philharmonie Berlin' }
+  },
+  boutique_shopping: {
+    mitte: { name: 'Hackescher Höfe & Alte Schönhauser Concept Stores', area: 'Mitte', price: '€€', detail: '8 interconnected Art Nouveau courtyards filled with Berlin indie fashion & design studios.', mapQuery: 'Hackescher Höfe Berlin' },
+    prenzlauer_berg: { name: 'Oderberger & Kastanienallee Local Design Boutiques', area: 'Prenzlauer Berg', price: '€€', detail: 'Leafy cobblestone streets packed with independent Berlin clothing, ceramics & print shops.', mapQuery: 'Oderberger Straße Berlin' }
+  }
+};
 
 /**
  * Deterministic Itinerary Generation Engine
- * Groups activities strictly by geographic district clusters to minimize transit time.
+ * Groups activities strictly by geographic district clusters to minimize transit time,
+ * while applying smart chips, 120+ free-text keywords, and user priority ordering.
  */
 export function generateItineraryPlan({
   dayCount,
@@ -12,13 +131,26 @@ export function generateItineraryPlan({
   clubGenre,
   budgetTier,
   selectedActivities,
+  priorityOrder = [],
   museumType,
   museumsPerDay,
   isRainMode,
   activeBerlinEvents,
+  selectedChips = [],
+  customDetails = '',
   districtClusters = DISTRICT_CLUSTERS
 }) {
-  const clusterKeys = ['mitte', 'kreuzberg', 'friedrichshain', 'prenzlauer_berg'];
+  const { flags, appliedBadges } = parseTravelPreferences(selectedChips, customDetails);
+
+  // Determine cluster order (boost Friedrichshain/Kreuzberg first for Street Art, Vintage or Vinyl)
+  const clusterKeys = (flags.streetArt || flags.vintageThrift || flags.vinylRecords)
+    ? ['friedrichshain', 'kreuzberg', 'mitte', 'prenzlauer_berg']
+    : ['mitte', 'kreuzberg', 'friedrichshain', 'prenzlauer_berg'];
+
+  // Top 2 user-prioritized active categories get guaranteed inclusion
+  const activePriority = priorityOrder.filter(k => selectedActivities[k]);
+  const topPriorities = new Set(activePriority.slice(0, 2));
+
   const days = [];
 
   for (let i = 0; i < dayCount; i++) {
@@ -27,77 +159,306 @@ export function generateItineraryPlan({
     const cluster = districtClusters[clusterKey];
     const dayStops = [];
 
+    // Helper to pick index based on hiddenGems preference
+    const pickIdx = (poolLength, preferredIdx = 0) => {
+      if (poolLength <= 1) return 0;
+      if (flags.hiddenGems && preferredIdx === 0) return Math.min(poolLength - 1, 1);
+      return preferredIdx % poolLength;
+    };
+
     // 1. Specialty Café (Budget: Classic 4.2★+ | Splurge: Botanical/Chic Salon)
     if (selectedActivities.cafes) {
-      const cafePool = (budgetTier === 'splurge' && cluster.cafes_splurge?.length > 0)
-        ? cluster.cafes_splurge
-        : cluster.cafes;
-      const cafe = cafePool[0];
+      const useSplurgeCafe = (budgetTier === 'splurge' || flags.romantic) && cluster.cafes_splurge?.length > 0;
+      const cafePool = useSplurgeCafe ? cluster.cafes_splurge : cluster.cafes;
+      const cIdx = pickIdx(cafePool.length, 0);
+      const cafe = cafePool[cIdx];
+      let cafeDetail = cafe.specialty;
+      if (flags.vegan) cafeDetail += ' • 🌱 100% Vegan-friendly: ask for oat/soy milk & vegan pastries.';
+      else if (flags.vegetarian) cafeDetail += ' • 🥗 Vegetarian-friendly breakfast & bakery options.';
+      if (flags.glutenFree) cafeDetail += ' • 🌾 Ask staff for gluten-free bakery options.';
+      if (flags.bakeryBrunch) cafeDetail += ' • 🥐 Top artisan bakery & weekend brunch highlight.';
+      if (flags.gelatoDessert) cafeDetail += ' • 🍨 Pair with nearby artisanal gelato, matcha or cheesecake.';
+      if (flags.bookshopsCoworking) cafeDetail += ' • 📚 Great laptop-friendly / reading spot near indie bookshops.';
+      if (flags.petFriendly) cafeDetail += ' • 🐶 Dog-friendly terrace / welcoming outdoor tables.';
+      if (flags.photography) cafeDetail += ' • 📸 Great morning natural light for interior photos.';
+
       dayStops.push({
-        categoryKey: budgetTier === 'splurge' ? 'cafes_splurge' : 'cafes',
+        categoryKey: useSplurgeCafe ? 'cafes_splurge' : 'cafes',
         clusterKey,
-        currentAltIdx: 0,
+        currentAltIdx: cIdx,
         time: '09:30 AM',
-        type: budgetTier === 'splurge' ? '✨ Luxury Brunch & Specialty Coffee' : '☕ Specialty Coffee & Breakfast',
+        type: useSplurgeCafe ? '✨ Botanical / Chic Specialty Café' : '☕ Specialty Coffee & Breakfast',
         title: cafe.name,
         rating: cafe.rating,
         price: cafe.price,
         location: cafe.area,
-        detail: cafe.specialty,
+        detail: cafeDetail,
         mapsQuery: cafe.mapQuery,
         isIndoor: cafe.indoor
       });
     }
 
-    // 2. Museums (strictly in this neighborhood)
-    if (selectedActivities.museums && (i % 2 === 0 || tempo === 'efficient')) {
-      const museumPool = cluster.museums[museumType] || cluster.museums.general;
-      for (let mIdx = 0; mIdx < museumsPerDay; mIdx++) {
-        const mus = museumPool[mIdx % museumPool.length];
+    // 2. Museums / Architecture / Targeted Specialty Cultural Stop (30-category precision)
+    const includeMuseumToday = selectedActivities.museums && (
+      i % 2 === 0 ||
+      tempo === 'efficient' ||
+      topPriorities.has('museums') ||
+      flags.architecture ||
+      flags.familyKids ||
+      flags.vintageThrift ||
+      flags.vinylRecords ||
+      flags.wellnessSpa ||
+      flags.operaClassical ||
+      flags.queerLgbtq ||
+      flags.bookshopsCoworking ||
+      flags.boutiqueShopping
+    );
+    if (includeMuseumToday) {
+      if (flags.vintageThrift && TARGETED_VENUES.vintage_thrift[clusterKey]) {
+        const v = TARGETED_VENUES.vintage_thrift[clusterKey];
         dayStops.push({
           categoryKey: 'museums',
           clusterKey,
-          currentAltIdx: mIdx % museumPool.length,
-          time: mIdx === 0 ? '11:00 AM' : '02:45 PM',
-          type: `🏛️ ${museumType === 'art' ? 'Art Gallery' : museumType === 'history' ? 'Cold War / History Museum' : 'Cultural Landmark'}`,
-          title: mus.name,
-          location: mus.area,
-          detail: 'Allow ~1.5 to 2 hours. Advance online reservation recommended.',
-          mapsQuery: mus.mapQuery,
-          isIndoor: mus.indoor !== false
+          currentAltIdx: 0,
+          time: '11:00 AM',
+          type: '🛍️ Vintage Shops & Flea Markets',
+          title: v.name,
+          price: v.price,
+          location: v.area,
+          detail: v.detail,
+          mapsQuery: v.mapQuery,
+          isIndoor: true
         });
+      } else if (flags.vinylRecords && TARGETED_VENUES.vinyl_records[clusterKey]) {
+        const v = TARGETED_VENUES.vinyl_records[clusterKey];
+        dayStops.push({
+          categoryKey: 'museums',
+          clusterKey,
+          currentAltIdx: 0,
+          time: '11:00 AM',
+          type: '💿 Vinyl & Record Digging',
+          title: v.name,
+          price: v.price,
+          location: v.area,
+          detail: v.detail,
+          mapsQuery: v.mapQuery,
+          isIndoor: true
+        });
+      } else if (flags.wellnessSpa && (TARGETED_VENUES.wellness_spa[clusterKey] || TARGETED_VENUES.wellness_spa.mitte)) {
+        const v = TARGETED_VENUES.wellness_spa[clusterKey] || TARGETED_VENUES.wellness_spa.mitte;
+        dayStops.push({
+          categoryKey: 'museums',
+          clusterKey,
+          currentAltIdx: 0,
+          time: '11:00 AM',
+          type: '🧖 Spa, Sauna & Thermal Wellness',
+          title: v.name,
+          price: v.price,
+          location: v.area,
+          detail: v.detail,
+          mapsQuery: v.mapQuery,
+          isIndoor: true
+        });
+      } else if (flags.queerLgbtq && (TARGETED_VENUES.queer_lgbtq[clusterKey] || TARGETED_VENUES.queer_lgbtq.mitte)) {
+        const v = TARGETED_VENUES.queer_lgbtq[clusterKey] || TARGETED_VENUES.queer_lgbtq.mitte;
+        dayStops.push({
+          categoryKey: 'museums',
+          clusterKey,
+          currentAltIdx: 0,
+          time: '11:00 AM',
+          type: '🏳️‍🌈 Queer & LGBTQ+ Culture',
+          title: v.name,
+          price: v.price,
+          location: v.area,
+          detail: v.detail,
+          mapsQuery: v.mapQuery,
+          isIndoor: true
+        });
+      } else if (flags.operaClassical && i === 0) {
+        const v = TARGETED_VENUES.opera_classical.mitte;
+        dayStops.push({
+          categoryKey: 'museums',
+          clusterKey,
+          currentAltIdx: 0,
+          time: '11:00 AM',
+          type: '🎻 Classical Music & Stage Landmark',
+          title: v.name,
+          price: v.price,
+          location: v.area,
+          detail: v.detail,
+          mapsQuery: v.mapQuery,
+          isIndoor: true
+        });
+      } else if (flags.bookshopsCoworking && (TARGETED_VENUES.bookshops_coworking[clusterKey] || TARGETED_VENUES.bookshops_coworking.mitte)) {
+        const v = TARGETED_VENUES.bookshops_coworking[clusterKey] || TARGETED_VENUES.bookshops_coworking.mitte;
+        dayStops.push({
+          categoryKey: 'museums',
+          clusterKey,
+          currentAltIdx: 0,
+          time: '11:00 AM',
+          type: '📚 Indie Bookshop & Reading Stop',
+          title: v.name,
+          price: v.price,
+          location: v.area,
+          detail: v.detail,
+          mapsQuery: v.mapQuery,
+          isIndoor: true
+        });
+      } else if (flags.boutiqueShopping && (TARGETED_VENUES.boutique_shopping[clusterKey] || TARGETED_VENUES.boutique_shopping.mitte)) {
+        const v = TARGETED_VENUES.boutique_shopping[clusterKey] || TARGETED_VENUES.boutique_shopping.mitte;
+        dayStops.push({
+          categoryKey: 'museums',
+          clusterKey,
+          currentAltIdx: 0,
+          time: '11:00 AM',
+          type: '✨ Local Boutiques & Concept Stores',
+          title: v.name,
+          price: v.price,
+          location: v.area,
+          detail: v.detail,
+          mapsQuery: v.mapQuery,
+          isIndoor: true
+        });
+      } else if (flags.architecture && ARCHITECTURE_HIGHLIGHTS[clusterKey]) {
+        const arch = ARCHITECTURE_HIGHLIGHTS[clusterKey];
+        dayStops.push({
+          categoryKey: 'museums',
+          clusterKey,
+          currentAltIdx: 0,
+          time: '11:00 AM',
+          type: '🏛️ Bauhaus & Landmark Architecture',
+          title: arch.name,
+          location: arch.area,
+          detail: arch.detail + (flags.photography ? ' • 📸 Prime geometric architecture photography spot.' : ''),
+          mapsQuery: arch.mapQuery,
+          isIndoor: true
+        });
+      } else {
+        const museumPool = cluster.museums[museumType] || cluster.museums.general;
+        for (let mIdx = 0; mIdx < museumsPerDay; mIdx++) {
+          let chosenIdx = pickIdx(museumPool.length, mIdx);
+          // Family-friendly prioritization (interactive / planetarium / tech museums)
+          if (flags.familyKids && mIdx === 0) {
+            const famIdx = museumPool.findIndex(m => /futurium|technik|computerspiele|planetarium/i.test(m.name));
+            if (famIdx >= 0) chosenIdx = famIdx;
+          }
+          // Free/budget prioritization
+          if (flags.budgetFree && mIdx === 0) {
+            const freeIdx = museumPool.findIndex(m => /futurium|topography|east side|mauer/i.test(m.name));
+            if (freeIdx >= 0) chosenIdx = freeIdx;
+          }
+          const mus = museumPool[chosenIdx % museumPool.length];
+          let musDetail = 'Allow ~1.5 to 2 hours. Advance online reservation recommended.';
+          if (flags.accessibility) musDetail += ' • ♿ Step-free elevator & wheelchair access available.';
+          if (flags.budgetFree && /futurium|topography|east side/i.test(mus.name)) {
+            musDetail = '💸 Free admission landmark! ' + musDetail;
+          }
+          dayStops.push({
+            categoryKey: 'museums',
+            clusterKey,
+            currentAltIdx: chosenIdx % museumPool.length,
+            time: mIdx === 0 ? '11:00 AM' : '02:45 PM',
+            type: `🏛️ ${museumType === 'art' ? 'Art Gallery' : museumType === 'history' ? 'Cold War / History Museum' : 'Cultural Landmark'}`,
+            title: mus.name,
+            location: mus.area,
+            detail: musDetail,
+            mapsQuery: mus.mapQuery,
+            isIndoor: mus.indoor !== false
+          });
+        }
       }
     }
 
-    // 3. Lunch (Budget: Döner/Street food | Splurge: Fine Dining / Michelin Bistro)
+    // 3. Lunch (Respects Food Markets, Asian Dining, Vegetarian/Vegan, Halal, Gluten-Free & Budget/Splurge)
     if (selectedActivities.doner) {
-      if (budgetTier === 'splurge' && cluster.splurge_dining?.length > 0) {
-        const dining = cluster.splurge_dining[0];
-        dayStops.push({
-          categoryKey: 'splurge_dining',
-          clusterKey,
-          currentAltIdx: 0,
-          time: '01:30 PM',
-          type: '🍽️ Splurge Gourmet Lunch / Bistro',
-          title: dining.name,
-          price: dining.price,
-          location: dining.area,
-          detail: dining.note,
-          mapsQuery: dining.mapQuery,
-          isIndoor: dining.indoor
-        });
-      } else {
-        let don = cluster.doner[0];
-        let detailText = don.note;
-        if (isRainMode && don.indoor === false && don.rainAlt) {
-          detailText = `☔ Rain Contingency Active: Swapped to covered dining (${don.rainAlt}). Original: ${don.note}`;
-        }
+      if (flags.foodMarketsStreet && (TARGETED_VENUES.food_markets_street[clusterKey] || TARGETED_VENUES.food_markets_street.kreuzberg)) {
+        const fm = TARGETED_VENUES.food_markets_street[clusterKey] || TARGETED_VENUES.food_markets_street.kreuzberg;
         dayStops.push({
           categoryKey: 'doner',
           clusterKey,
           currentAltIdx: 0,
           time: '01:30 PM',
-          type: '🥙 Iconic Street Food Lunch',
+          type: '🧺 Iconic Berlin Food Hall & Market',
+          title: fm.name,
+          price: fm.price,
+          location: fm.area,
+          detail: fm.detail,
+          mapsQuery: fm.mapQuery,
+          isIndoor: true
+        });
+      } else if (flags.asianGlobalDining && TARGETED_VENUES.asian_global_dining[clusterKey]) {
+        const asian = TARGETED_VENUES.asian_global_dining[clusterKey];
+        dayStops.push({
+          categoryKey: 'doner',
+          clusterKey,
+          currentAltIdx: 0,
+          time: '01:30 PM',
+          type: '🍜 Ramen, Pho & Asian Street Food',
+          title: asian.name,
+          price: asian.price,
+          location: asian.area,
+          detail: asian.detail,
+          mapsQuery: asian.mapQuery,
+          isIndoor: true
+        });
+      } else if (budgetTier === 'splurge' && cluster.splurge_dining?.length > 0 && !flags.budgetFree) {
+        let dIdx = pickIdx(cluster.splurge_dining.length, 0);
+        if (flags.vegetarianVegan) {
+          const vegIdx = cluster.splurge_dining.findIndex(item => /vegetarian|cookies cream|michelberger|farm-to-table/i.test(`${item.name} ${item.note}`));
+          if (vegIdx >= 0) dIdx = vegIdx;
+        } else if (flags.romantic) {
+          const romIdx = cluster.splurge_dining.findIndex(item => /katz orange|romantic|hallesches|gugelhof/i.test(`${item.name} ${item.note}`));
+          if (romIdx >= 0) dIdx = romIdx;
+        }
+        const dining = cluster.splurge_dining[dIdx];
+        let diningNote = dining.note;
+        if (flags.vegetarianVegan) diningNote = `🥗 Vegetarian/Vegan Priority: ${diningNote}`;
+        if (flags.halal) diningNote = `🕌 Halal/Veggie-Safe Selection: Ask for vegetarian or seafood tasting menu. ${diningNote}`;
+        if (flags.glutenFree) diningNote += ' • Gluten-free tasting adjustments available on request.';
+
+        dayStops.push({
+          categoryKey: 'splurge_dining',
+          clusterKey,
+          currentAltIdx: dIdx,
+          time: '01:30 PM',
+          type: flags.vegetarianVegan ? '🥗 Vegetarian Gourmet Lunch' : '🍽️ Splurge Gourmet Lunch / Bistro',
+          title: dining.name,
+          price: dining.price,
+          location: dining.area,
+          detail: diningNote,
+          mapsQuery: dining.mapQuery,
+          isIndoor: dining.indoor
+        });
+      } else {
+        let dIdx = pickIdx(cluster.doner.length, 0);
+        if (flags.vegetarianVegan) {
+          const vegDonerIdx = cluster.doner.findIndex(item => /gemüse|veggie|vegetables/i.test(`${item.name} ${item.note}`));
+          if (vegDonerIdx >= 0) dIdx = vegDonerIdx;
+        }
+        const don = cluster.doner[dIdx];
+        let detailText = don.note;
+        if (isRainMode && don.indoor === false && don.rainAlt) {
+          detailText = `☔ Rain Contingency Active: Swapped to covered dining (${don.rainAlt}). Original: ${don.note}`;
+        }
+        if (flags.vegetarianVegan) {
+          detailText = `🥗 Vegetarian/Vegan Pick: Order grilled Gemüse / falafel & halloumi (or vegan sauce) option. ${detailText}`;
+        }
+        if (flags.halal) {
+          detailText = `🕌 Halal-Friendly Street Food: Verified halal poultry/veggie options. ${detailText}`;
+        }
+        if (flags.glutenFree) {
+          detailText += ' • 🌾 Tip: Ask for a Döner Box / salad plate without bread.';
+        }
+        if (flags.petFriendly) {
+          detailText += ' • 🐶 Outdoor casual seating available for dogs.';
+        }
+
+        dayStops.push({
+          categoryKey: 'doner',
+          clusterKey,
+          currentAltIdx: dIdx,
+          time: '01:30 PM',
+          type: flags.vegetarianVegan ? '🥗 Veggie-Friendly Berlin Street Food' : '🥙 Iconic Street Food Lunch',
           title: isRainMode && don.rainAlt ? `${don.name} (${don.rainAlt})` : don.name,
           price: don.price,
           location: don.area,
@@ -108,9 +469,35 @@ export function generateItineraryPlan({
       }
     }
 
-    // 4. Cold War / Memorial or Boat Tour (strictly in this neighborhood)
-    if (selectedActivities.cold_war && cluster.cold_war?.length > 0) {
-      let cw = cluster.cold_war[0];
+    // 4. Cold War / Memorial or Boat Tour (honors user priority order + nature/romantic/streetArt preferences)
+    const preferBoatFirst = selectedActivities.boat_tours && cluster.boat_tours?.length > 0 && (
+      !selectedActivities.cold_war ||
+      topPriorities.has('boat_tours') ||
+      (flags.romantic && i % 2 === 0) ||
+      (flags.natureParks && i % 2 === 1)
+    );
+
+    if (preferBoatFirst) {
+      const boat = cluster.boat_tours[0];
+      dayStops.push({
+        categoryKey: 'boat_tours',
+        clusterKey,
+        currentAltIdx: 0,
+        time: '04:00 PM',
+        type: flags.romantic ? '💑 Scenic Romantic River Cruise' : '🚢 Scenic Spree River Cruise',
+        title: boat.name,
+        location: boat.area,
+        detail: boat.note + (flags.photography ? ' • 📸 Top-deck golden hour skyline shots.' : ''),
+        mapsQuery: boat.mapQuery,
+        isIndoor: true
+      });
+    } else if (selectedActivities.cold_war && cluster.cold_war?.length > 0) {
+      let cwIdx = pickIdx(cluster.cold_war.length, 0);
+      if (flags.streetArt) {
+        const artIdx = cluster.cold_war.findIndex(c => /east side|mauerpark|graffiti/i.test(`${c.name} ${c.note}`));
+        if (artIdx >= 0) cwIdx = artIdx;
+      }
+      const cw = cluster.cold_war[cwIdx];
       let cwTitle = cw.name;
       let cwDetail = cw.note;
 
@@ -118,43 +505,90 @@ export function generateItineraryPlan({
         cwTitle = `${cw.rainAlt} (Indoor Memorial)`;
         cwDetail = `☔ Rain Mode Active: Visiting indoor exhibition rather than uncovered outdoor strip. ${cw.note}`;
       }
+      if (flags.photography) {
+        cwDetail += ' • 📸 Iconic golden-hour backdrop along the preserved Berlin Wall.';
+      }
+      if (flags.streetArt) {
+        cwDetail += ' • 🎨 Prime Berlin mural & graffiti corridor.';
+      }
+      if (flags.ww2ColdWar) {
+        cwDetail += ' • 🧱 Deep WW2 & Cold War historical focus.';
+      }
+      if (flags.indieCinema) {
+        cwDetail += ' • 🎬 Check evening OmU indie or Freiluftkino open-air screenings nearby.';
+      }
+      if (flags.petFriendly) {
+        cwDetail += ' • 🐶 Open-air walkable path — great with dogs.';
+      }
 
       dayStops.push({
         categoryKey: 'cold_war',
         clusterKey,
-        currentAltIdx: 0,
+        currentAltIdx: cwIdx,
         time: '04:00 PM',
-        type: '🧱 Cold War & Memorial Site',
+        type: flags.streetArt ? '🎨 Street Art & Historic Wall' : '🧱 Cold War & Memorial Site',
         title: cwTitle,
         location: cw.area,
         detail: cwDetail,
         mapsQuery: isRainMode && cw.rainAlt ? `${cw.rainAlt} Berlin` : cw.mapQuery,
         isIndoor: isRainMode || cw.indoor
       });
-    } else if (selectedActivities.boat_tours && cluster.boat_tours?.length > 0) {
-      const boat = cluster.boat_tours[0];
-      dayStops.push({
-        categoryKey: 'boat_tours',
-        clusterKey,
-        currentAltIdx: 0,
-        time: '04:15 PM',
-        type: '🚢 Scenic Spree River Cruise',
-        title: boat.name,
-        location: boat.area,
-        detail: boat.note,
-        mapsQuery: boat.mapQuery,
-        isIndoor: true
-      });
     }
 
-    // 5. Evening Drink: Beer Garden or Splurge Speakeasy / Craft Bar
-    if (selectedActivities.beer_gardens && (tempo !== 'chill' || i % 2 === 0)) {
-      if (budgetTier === 'splurge' && cluster.splurge_bars?.length > 0) {
-        const bar = cluster.splurge_bars[0];
+    // 5. Evening Stop: Alcohol-Free, Jazz Live Music, Wine/Rooftop Bar, OR Beer Garden / Speakeasy
+    if (selectedActivities.beer_gardens && (tempo !== 'chill' || i % 2 === 0 || topPriorities.has('beer_gardens') || flags.jazzLiveMusic || flags.wineRooftopBars)) {
+      if (flags.alcoholFree) {
+        const soberSpot = SOBER_EVENING_SPOTS[clusterKey] || SOBER_EVENING_SPOTS.mitte;
+        dayStops.push({
+          categoryKey: 'cafes',
+          clusterKey,
+          currentAltIdx: 0,
+          time: '06:00 PM',
+          type: '🍵 Alcohol-Free Evening & Sunset Chill',
+          title: soberSpot.name,
+          price: soberSpot.price,
+          location: soberSpot.area,
+          detail: `🚫 Alcohol-Free Preference Applied: Replaced bar/beer garden with ${soberSpot.note}`,
+          mapsQuery: soberSpot.mapQuery,
+          isIndoor: soberSpot.indoor
+        });
+      } else if (flags.jazzLiveMusic && TARGETED_VENUES.jazz_live_music[clusterKey]) {
+        const jazz = TARGETED_VENUES.jazz_live_music[clusterKey];
+        dayStops.push({
+          categoryKey: 'beer_gardens',
+          clusterKey,
+          currentAltIdx: 0,
+          time: '07:30 PM',
+          type: '🎷 Live Jazz & Acoustic Evening',
+          title: jazz.name,
+          price: jazz.price,
+          location: jazz.area,
+          detail: jazz.detail,
+          mapsQuery: jazz.mapQuery,
+          isIndoor: true
+        });
+      } else if (flags.wineRooftopBars && (TARGETED_VENUES.wine_rooftop_bars[clusterKey] || TARGETED_VENUES.wine_rooftop_bars.kreuzberg)) {
+        const wine = TARGETED_VENUES.wine_rooftop_bars[clusterKey] || TARGETED_VENUES.wine_rooftop_bars.kreuzberg;
         dayStops.push({
           categoryKey: 'splurge_bars',
           clusterKey,
           currentAltIdx: 0,
+          time: '06:30 PM',
+          type: '🍷 Natural Wine & Rooftop Sunset',
+          title: wine.name,
+          price: wine.price,
+          location: wine.area,
+          detail: wine.detail,
+          mapsQuery: wine.mapQuery,
+          isIndoor: true
+        });
+      } else if (budgetTier === 'splurge' && cluster.splurge_bars?.length > 0 && !flags.budgetFree) {
+        const bIdx = pickIdx(cluster.splurge_bars.length, 0);
+        const bar = cluster.splurge_bars[bIdx];
+        dayStops.push({
+          categoryKey: 'splurge_bars',
+          clusterKey,
+          currentAltIdx: bIdx,
           time: '06:00 PM',
           type: '🍸 High-End Speakeasy & Cocktails',
           title: bar.name,
@@ -165,7 +599,8 @@ export function generateItineraryPlan({
           isIndoor: bar.indoor
         });
       } else if (cluster.beer_gardens?.length > 0) {
-        let bg = cluster.beer_gardens[0];
+        const bgIdx = pickIdx(cluster.beer_gardens.length, 0);
+        const bg = cluster.beer_gardens[bgIdx];
         let bgTitle = bg.name;
         let bgDetail = bg.note;
 
@@ -173,11 +608,14 @@ export function generateItineraryPlan({
           bgTitle = `${bg.rainAlt} (Heated Indoor)`;
           bgDetail = `☔ Rain Contingency: Swapped to cozy covered taproom/vaults. ${bg.note}`;
         }
+        if (flags.petFriendly) {
+          bgDetail += ' • 🐶 Dog-friendly beer garden & patio.';
+        }
 
         dayStops.push({
           categoryKey: 'beer_gardens',
           clusterKey,
-          currentAltIdx: 0,
+          currentAltIdx: bgIdx,
           time: '06:00 PM',
           type: isRainMode ? '🍺 Craft Beer & Covered Vault Chill' : '🍺 Craft Beer & Garden Chill',
           title: bgTitle,
@@ -190,8 +628,8 @@ export function generateItineraryPlan({
       }
     }
 
-    // 6. Club Nightlife (strictly in this neighborhood or close corridor)
-    if (selectedActivities.clubs && (i === dayCount - 1 || i === 1)) {
+    // 6. Club Nightlife (skipped if Family/Kids mode is active)
+    if (selectedActivities.clubs && !flags.familyKids && (i === dayCount - 1 || i === 1 || topPriorities.has('clubs'))) {
       const clubsForGenre = cluster.clubs[clubGenre] || cluster.clubs.house;
       const mainClub = clubsForGenre[0];
       const backupClub = clubsForGenre[1] || clubsForGenre[0];
@@ -229,14 +667,19 @@ export function generateItineraryPlan({
     });
   }
 
+  const safeStartDate = startDate || new Date();
+  const safeEndDate = endDate || safeStartDate;
+
   return {
     dayCount,
-    startDate: startDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
-    endDate: endDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+    startDate: safeStartDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+    endDate: safeEndDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
     days,
     events: activeBerlinEvents,
     isRainMode,
-    budgetTier
+    budgetTier,
+    appliedPreferences: appliedBadges,
+    customDetails: (customDetails || '').trim()
   };
 }
 
@@ -402,7 +845,7 @@ export function exportItineraryToPDF({ generatedPlan }) {
       <div class="header">
         <h1>🧭 BerlinBase Smart Trip Itinerary (${generatedPlan.dayCount} Days)</h1>
         <div class="meta">
-          Dates: <strong>${generatedPlan.startDate} – ${generatedPlan.endDate}</strong> | 
+          Dates: <strong>${generatedPlan.dayCount === 1 ? generatedPlan.startDate : `${generatedPlan.startDate} – ${generatedPlan.endDate}`}</strong> | 
           Mode: ${generatedPlan.isRainMode ? '☔ Rain Contingency Active' : '☀️ Standard Weather'} | 
           Tier: ${generatedPlan.budgetTier === 'splurge' ? '✨ Luxury & Michelin Splurge' : '💶 Authentic Local Value'}
         </div>

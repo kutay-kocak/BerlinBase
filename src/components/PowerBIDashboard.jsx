@@ -41,6 +41,18 @@ export default function PowerBIDashboard() {
     '1-Bedroom Flat (1+1 / 1+2)'
   ];
 
+  // Permanent Emerald / Cyan / Fuchsia high-contrast room palette (synced with Map)
+  const getRoomButtonClasses = (cat, isActive) => {
+    const idx = roomCategories.indexOf(cat);
+    const palette = [
+      { active: 'bg-emerald-400 text-[#0B0C12] border-emerald-200 ring-2 ring-emerald-400/50 shadow-lg shadow-emerald-500/30', inactive: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/55 hover:bg-emerald-500/35 hover:text-white' },
+      { active: 'bg-cyan-400 text-[#0B0C12] border-cyan-200 ring-2 ring-cyan-400/50 shadow-lg shadow-cyan-500/30', inactive: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/55 hover:bg-cyan-500/35 hover:text-white' },
+      { active: 'bg-fuchsia-400 text-[#0B0C12] border-fuchsia-200 ring-2 ring-fuchsia-400/50 shadow-lg shadow-fuchsia-500/30', inactive: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/55 hover:bg-fuchsia-500/35 hover:text-white' },
+    ];
+    const chosen = palette[idx] || palette[0];
+    return isActive ? chosen.active : chosen.inactive;
+  };
+
   // Filter rentals data based on selected room category & round rents to nearest 10€ (e.g. 795 -> 800)
   const filteredRentals = rentals_by_room
     .filter(r => r.room_category === selectedRoomType)
@@ -99,9 +111,6 @@ export default function PowerBIDashboard() {
                   <span>PostgreSQL 16 Synced</span>
                 </span>
               </div>
-              <p className="text-xs text-gray-400 mt-0.5">
-                4-page interactive analytical report powered by dual-table architecture (2,500+ trap-filtered verified listings).
-              </p>
             </div>
           </div>
         </div>
@@ -115,17 +124,17 @@ export default function PowerBIDashboard() {
         </div>
       </div>
 
-      {/* 4 Master Pages Tabs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 border-b border-white/10 pb-4">
+      {/* 4 Master Pages Tabs - Single horizontal row across all screen widths */}
+      <div className="flex flex-nowrap gap-2 border-b border-white/10 pb-4 overflow-x-auto no-scrollbar">
         <button
           onClick={() => setActivePage('rent')}
-          className={`flex items-center space-x-2.5 p-3 rounded-xl text-left border transition-metro ${
+          className={`flex-1 min-w-[165px] lg:min-w-0 flex items-center space-x-2.5 p-3 rounded-xl text-left border transition-metro whitespace-nowrap cursor-pointer ${
             activePage === 'rent'
               ? 'bg-bvg-yellow text-bvg-dark border-bvg-yellow font-bold shadow-lg shadow-bvg-yellow/10'
               : 'bg-bvg-gray/40 text-gray-300 border-white/5 hover:border-white/20 hover:bg-bvg-gray/80'
           }`}
         >
-          <BarChart3 className={`w-4 h-4 ${activePage === 'rent' ? 'text-bvg-dark' : 'text-bvg-yellow'}`} />
+          <BarChart3 className={`w-4 h-4 flex-shrink-0 ${activePage === 'rent' ? 'text-bvg-dark' : 'text-bvg-yellow'}`} />
           <div>
             <div className="text-[10px] uppercase font-bold opacity-80">Page 1</div>
             <div className="text-xs font-bold leading-tight">Monthly Rent by District</div>
@@ -134,13 +143,13 @@ export default function PowerBIDashboard() {
 
         <button
           onClick={() => setActivePage('cuisine')}
-          className={`flex items-center space-x-2.5 p-3 rounded-xl text-left border transition-metro ${
+          className={`flex-1 min-w-[165px] lg:min-w-0 flex items-center space-x-2.5 p-3 rounded-xl text-left border transition-metro whitespace-nowrap cursor-pointer ${
             activePage === 'cuisine'
               ? 'bg-bvg-yellow text-bvg-dark border-bvg-yellow font-bold shadow-lg shadow-bvg-yellow/10'
               : 'bg-bvg-gray/40 text-gray-300 border-white/5 hover:border-white/20 hover:bg-bvg-gray/80'
           }`}
         >
-          <Utensils className={`w-4 h-4 ${activePage === 'cuisine' ? 'text-bvg-dark' : 'text-bvg-yellow'}`} />
+          <Utensils className={`w-4 h-4 flex-shrink-0 ${activePage === 'cuisine' ? 'text-bvg-dark' : 'text-bvg-yellow'}`} />
           <div>
             <div className="text-[10px] uppercase font-bold opacity-80">Page 2</div>
             <div className="text-xs font-bold leading-tight">Cuisine Share (%)</div>
@@ -149,13 +158,13 @@ export default function PowerBIDashboard() {
 
         <button
           onClick={() => setActivePage('fiber')}
-          className={`flex items-center space-x-2.5 p-3 rounded-xl text-left border transition-metro ${
+          className={`flex-1 min-w-[165px] lg:min-w-0 flex items-center space-x-2.5 p-3 rounded-xl text-left border transition-metro whitespace-nowrap cursor-pointer ${
             activePage === 'fiber'
               ? 'bg-bvg-yellow text-bvg-dark border-bvg-yellow font-bold shadow-lg shadow-bvg-yellow/10'
               : 'bg-bvg-gray/40 text-gray-300 border-white/5 hover:border-white/20 hover:bg-bvg-gray/80'
           }`}
         >
-          <Wifi className={`w-4 h-4 ${activePage === 'fiber' ? 'text-bvg-dark' : 'text-cyan-400'}`} />
+          <Wifi className={`w-4 h-4 flex-shrink-0 ${activePage === 'fiber' ? 'text-bvg-dark' : 'text-cyan-400'}`} />
           <div>
             <div className="text-[10px] uppercase font-bold opacity-80">Page 3</div>
             <div className="text-xs font-bold leading-tight">Fiber Internet Coverage</div>
@@ -164,13 +173,13 @@ export default function PowerBIDashboard() {
 
         <button
           onClick={() => setActivePage('coffee')}
-          className={`flex items-center space-x-2.5 p-3 rounded-xl text-left border transition-metro ${
+          className={`flex-1 min-w-[165px] lg:min-w-0 flex items-center space-x-2.5 p-3 rounded-xl text-left border transition-metro whitespace-nowrap cursor-pointer ${
             activePage === 'coffee'
               ? 'bg-bvg-yellow text-bvg-dark border-bvg-yellow font-bold shadow-lg shadow-bvg-yellow/10'
               : 'bg-bvg-gray/40 text-gray-300 border-white/5 hover:border-white/20 hover:bg-bvg-gray/80'
           }`}
         >
-          <Coffee className={`w-4 h-4 ${activePage === 'coffee' ? 'text-bvg-dark' : 'text-amber-500'}`} />
+          <Coffee className={`w-4 h-4 flex-shrink-0 ${activePage === 'coffee' ? 'text-bvg-dark' : 'text-amber-500'}`} />
           <div>
             <div className="text-[10px] uppercase font-bold opacity-80">Page 4</div>
             <div className="text-xs font-bold leading-tight">Coffee Price Index</div>
@@ -181,43 +190,42 @@ export default function PowerBIDashboard() {
       {/* PAGE 1: AVERAGE MONTHLY RENT BY DISTRICT */}
       {activePage === 'rent' && (
         <div className="space-y-5">
-          {/* Top Control Bar: Tile Style Room Slicer & KPI Cards */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-bvg-gray/50 p-4 rounded-xl border border-white/10">
-            {/* Tile Style Slicer */}
-            <div>
-              <div className="text-xs font-bold text-gray-300 uppercase tracking-wider mb-2 flex items-center space-x-1.5">
+          {/* Top Control Bar: Single-row responsive Tile Style Room Slicer & KPI Cards */}
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 bg-bvg-gray/50 p-4 rounded-xl border border-white/10">
+            {/* Tile Style Slicer - Always stays on a single row across desktop/tablet widths */}
+            <div className="space-y-2 min-w-0">
+              <div className="text-xs font-bold text-gray-300 uppercase tracking-wider flex items-center space-x-1.5">
                 <Sliders className="w-3.5 h-3.5 text-bvg-yellow" />
                 <span>Power BI Top Slicer (Tile Style): Room Category</span>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {roomCategories.map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setSelectedRoomType(cat)}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-metro ${
-                      selectedRoomType === cat
-                        ? 'bg-bvg-yellow text-bvg-dark shadow-md ring-2 ring-bvg-yellow/30'
-                        : 'bg-bvg-dark/80 text-gray-300 hover:text-white border border-white/10 hover:border-bvg-yellow/30'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
+              <div className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                {roomCategories.map((cat) => {
+                  const isActive = selectedRoomType === cat;
+                  return (
+                    <button
+                      key={cat}
+                      onClick={() => setSelectedRoomType(cat)}
+                      className={`px-3 sm:px-4 xl:px-5 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm xl:text-[15px] font-extrabold transition-metro cursor-pointer min-h-[46px] sm:min-h-[50px] border-2 whitespace-nowrap flex-shrink-0 ${getRoomButtonClasses(cat, isActive)}`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {/* KPI Cards */}
-            <div className="flex items-center space-x-3">
-              <div className="bg-bvg-dark/90 border border-white/10 px-4 py-2 rounded-xl text-right">
-                <div className="text-[10px] font-bold uppercase text-gray-400">Total Sample Count</div>
-                <div className="text-lg font-black text-bvg-yellow tracking-tight">
+            <div className="flex items-center space-x-2.5 flex-shrink-0">
+              <div className="bg-bvg-dark/90 border border-white/10 px-3.5 py-2 rounded-xl text-right">
+                <div className="text-[10px] font-bold uppercase text-gray-400 whitespace-nowrap">Total Sample Count</div>
+                <div className="text-base sm:text-lg font-black text-bvg-yellow tracking-tight whitespace-nowrap">
                   {totalSampleCount.toLocaleString()} listings
                 </div>
               </div>
 
-              <div className="bg-bvg-dark/90 border border-white/10 px-4 py-2 rounded-xl text-right">
-                <div className="text-[10px] font-bold uppercase text-gray-400">Citywide Average</div>
-                <div className="text-lg font-black text-white tracking-tight">
+              <div className="bg-bvg-dark/90 border border-white/10 px-3.5 py-2 rounded-xl text-right">
+                <div className="text-[10px] font-bold uppercase text-gray-400 whitespace-nowrap">Citywide Average</div>
+                <div className="text-base sm:text-lg font-black text-white tracking-tight whitespace-nowrap">
                   {avgRentCategory} € <span className="text-xs font-normal text-gray-400">/ mo</span>
                 </div>
               </div>

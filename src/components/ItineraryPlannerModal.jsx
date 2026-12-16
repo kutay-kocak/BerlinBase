@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import { 
   Calendar as CalendarIcon, 
   ChevronLeft, 
@@ -32,7 +32,8 @@ import {
   Download,
   CalendarPlus,
   FileText,
-  Share2
+  Share2,
+  GripVertical
 } from 'lucide-react';
 
 import { BERLIN_EVENTS, DISTRICT_CLUSTERS } from '../data/itinerary/itineraryCatalog';
@@ -42,8 +43,9 @@ import {
   exportItineraryToICS, 
   exportItineraryToPDF 
 } from '../utils/itineraryEngine';
+import { SMART_PREFERENCE_CHIPS, parseTravelPreferences, getKeywordSuggestions } from '../utils/preferenceMatcher';
 
-export default function ItineraryPlannerModal({ isOpen, onClose, onApplyToChat }) {
+export default function ItineraryPlannerModal({ isOpen = true, onClose, onApplyToChat, embedded = false }) {
   const today = new Date();
   const [currentViewDate, setCurrentViewDate] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const [startDate, setStartDate] = useState(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1));
@@ -80,22 +82,85 @@ export default function ItineraryPlannerModal({ isOpen, onClose, onApplyToChat }
   const [museumsPerDay, setMuseumsPerDay] = useState(1);
   const [clubGenre, setClubGenre] = useState('house');
   const [tempo, setTempo] = useState('balanced');
+  const [selectedChips, setSelectedChips] = useState([]);
   const [customDetails, setCustomDetails] = useState('');
+  const [highlightedSugIdx, setHighlightedSugIdx] = useState(0);
+  const [isSugDismissed, setIsSugDismissed] = useState(false);
   const [generatedPlan, setGeneratedPlan] = useState(null);
 
+  const liveDetectedPrefs = useMemo(
+    () => parseTravelPreferences(selectedChips, customDetails).appliedBadges,
+    [selectedChips, customDetails]
+  );
+
+  const keywordSuggestions = useMemo(
+    () => (isSugDismissed ? [] : getKeywordSuggestions(customDetails, 6)),
+    [customDetails, isSugDismissed]
+  );
+
+  const handleSelectSuggestion = (suggestion) => {
+    if (!suggestion) return;
+    const parts = customDetails.split(',');
+    parts[parts.length - 1] = ` ${suggestion.text}`;
+    const updated = parts
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .join(', ') + ', ';
+    setCustomDetails(updated);
+    setHighlightedSugIdx(0);
+    setIsSugDismissed(false);
+
+    // Also highlight matching smart chip if available
+    if (
+      SMART_PREFERENCE_CHIPS.some((c) => c.id === suggestion.ruleId) &&
+      !selectedChips.includes(suggestion.ruleId)
+    ) {
+      setSelectedChips((prev) => [...prev, suggestion.ruleId]);
+    }
+  };
+
+  const handlePreferenceKeyDown = (e) => {
+    if (keywordSuggestions.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightedSugIdx((prev) => (prev + 1) % keywordSuggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightedSugIdx((prev) => (prev - 1 + keywordSuggestions.length) % keywordSuggestions.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const target = keywordSuggestions[highlightedSugIdx] || keywordSuggestions[0];
+      handleSelectSuggestion(target);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setIsSugDismissed(true);
+    }
+  };
+
+  const toggleChip = (chipId) => {
+    setSelectedChips(prev =>
+      prev.includes(chipId) ? prev.filter(id => id !== chipId) : [...prev, chipId]
+    );
+  };
+
   const dayCount = useMemo(() => {
-    if (!startDate || !endDate) return 3;
-    const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
-    const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+    if (!startDate) return 1;
+    const targetEnd = endDate || startDate;
+    const startMid = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+    const endMid = new Date(targetEnd.getFullYear(), targetEnd.getMonth(), targetEnd.getDate());
+    const diffTime = Math.abs(endMid.getTime() - startMid.getTime());
+    const days = Math.round(diffTime / (1000 * 60 * 60 * 24)) + 1;
     return Math.min(Math.max(days, 1), 10);
   }, [startDate, endDate]);
 
   const activeBerlinEvents = useMemo(() => {
-    if (!startDate || !endDate) return [];
+    if (!startDate) return [];
+    const targetEnd = endDate || startDate;
     const sMonth = startDate.getMonth();
-    const eMonth = endDate.getMonth();
+    const eMonth = targetEnd.getMonth();
     const sDay = startDate.getDate();
-    const eDay = endDate.getDate();
+    const eDay = targetEnd.getDate();
 
     return BERLIN_EVENTS.filter(evt => {
       if (evt.month >= sMonth && evt.month <= eMonth) {
@@ -108,7 +173,7 @@ export default function ItineraryPlannerModal({ isOpen, onClose, onApplyToChat }
     });
   }, [startDate, endDate]);
 
-  if (!isOpen) return null;
+  if (!embedded && !isOpen) return null;
 
   // Calendar Day Selection (Does not close immediately; allows review + Apply button)
   const handleDayClick = (date) => {
@@ -141,18 +206,26 @@ export default function ItineraryPlannerModal({ isOpen, onClose, onApplyToChat }
 
   // Generate Itinerary with strict SAME NEIGHBORHOOD clustering, Rain Mode & Budget/Splurge filters
   const handleGenerateItinerary = () => {
+    const safeStart = startDate || new Date();
+    const safeEnd = endDate || safeStart;
+    if (!endDate && startDate) {
+      setEndDate(startDate);
+    }
     const plan = generateItineraryPlan({
       dayCount,
-      startDate,
-      endDate,
+      startDate: safeStart,
+      endDate: safeEnd,
       tempo,
       clubGenre,
       budgetTier,
       selectedActivities,
+      priorityOrder,
       museumType,
       museumsPerDay,
       isRainMode,
-      activeBerlinEvents
+      activeBerlinEvents,
+      selectedChips,
+      customDetails
     });
     setGeneratedPlan(plan);
   };
@@ -178,38 +251,40 @@ export default function ItineraryPlannerModal({ isOpen, onClose, onApplyToChat }
     exportItineraryToPDF({ generatedPlan });
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
-      <div className="bg-[#12131C] border border-white/15 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-white my-auto">
+  const content = (
+      <div className={
+        embedded
+          ? 'bg-[#12131C] border border-white/15 rounded-2xl w-full flex flex-col shadow-2xl overflow-hidden text-white'
+          : 'bg-[#12131C] border border-white/15 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-white my-auto'
+      }>
         
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-white/10 bg-[#161724]">
+        <div className="flex items-center justify-between p-5 sm:p-6 border-b border-white/10 bg-[#161724]">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-bvg-yellow flex items-center justify-center text-bvg-dark font-black shadow-md shadow-bvg-yellow/20">
-              <Compass className="w-5 h-5" />
+            <div className="w-11 h-11 rounded-xl bg-bvg-yellow flex items-center justify-center text-bvg-dark font-black shadow-md shadow-bvg-yellow/20 flex-shrink-0">
+              <Compass className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <h3 className="text-lg font-black text-white">Smart Berlin Itinerary Planner</h3>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
-                  AI Travel Engine
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">Smart Berlin Itinerary Planner</h2>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
+                  1–10 Days Custom Route
                 </span>
               </div>
-              <p className="text-xs text-gray-400">
-                Weather Rain B-Plan, Budget vs Splurge, .ICS Calendar & Printable PDF export.
-              </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {!embedded && onClose && (
+            <button
+              onClick={onClose}
+              className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
-        {/* Modal Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+        {/* Body */}
+        <div className={embedded ? 'p-5 sm:p-6 space-y-6' : 'flex-1 overflow-y-auto p-5 sm:p-6 space-y-6'}>
 
           {!generatedPlan ? (
             <>
@@ -223,8 +298,12 @@ export default function ItineraryPlannerModal({ isOpen, onClose, onApplyToChat }
                     </label>
                     <div className="text-sm font-black text-white">
                       {startDate ? startDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Start'}
-                      {'  ➔  '}
-                      {endDate ? endDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Select End Date'}
+                      {endDate && startDate && endDate.toDateString() !== startDate.toDateString() ? (
+                        <>
+                          {'  ➔  '}
+                          {endDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        </>
+                      ) : null}
                       <span className="ml-2 text-xs font-mono text-bvg-yellow bg-bvg-yellow/10 px-2 py-0.5 rounded-md">
                         {dayCount} {dayCount === 1 ? 'Day' : 'Days'} Trip
                       </span>
@@ -310,15 +389,24 @@ export default function ItineraryPlannerModal({ isOpen, onClose, onApplyToChat }
                     </div>
 
                     {/* Apply Dates & Close Panel Button */}
-                    <div className="flex items-center justify-between pt-2 border-t border-white/5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-white/5">
                       <span className="text-[11px] text-gray-400">
-                        {startDate && endDate ? `Selected: ${startDate.toLocaleDateString('en-GB')} – ${endDate.toLocaleDateString('en-GB')} (${dayCount} days)` : 'Click Start & End date on calendar'}
+                        {startDate && endDate && startDate.toDateString() !== endDate.toDateString()
+                          ? `Selected: ${startDate.toLocaleDateString('en-GB')} – ${endDate.toLocaleDateString('en-GB')} (${dayCount} days)`
+                          : startDate
+                          ? `Single day selected: ${startDate.toLocaleDateString('en-GB')} (click another date for a range, or Apply for a 1-day trip)`
+                          : 'Click one date for a 1-day trip, or Start & End dates for a range'}
                       </span>
                       <button
-                        onClick={() => setIsCalendarOpen(false)}
-                        className="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs transition-colors shadow cursor-pointer"
+                        onClick={() => {
+                          if (startDate && !endDate) {
+                            setEndDate(startDate);
+                          }
+                          setIsCalendarOpen(false);
+                        }}
+                        className="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs transition-colors shadow cursor-pointer self-end sm:self-auto"
                       >
-                        Apply Dates & Close
+                        Apply Dates &amp; Close
                       </button>
                     </div>
                   </div>
@@ -427,85 +515,100 @@ export default function ItineraryPlannerModal({ isOpen, onClose, onApplyToChat }
                 </div>
               </div>
 
-              {/* 4. Selected Activities & Priority Ranking with Smooth Motion */}
+              {/* 4. Selected Activities & Priority Ranking with Drag-and-Drop + Arrows */}
               <div className="bg-bvg-gray/30 border border-white/10 rounded-xl p-4 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-bold uppercase text-gray-400 block flex items-center space-x-1.5">
                     <Layers className="w-3.5 h-3.5 text-amber-400" />
-                    <span>4. Activities & Smooth Priority Order</span>
+                    <span>4. Activities &amp; Smooth Priority Order</span>
                   </label>
-                  <span className="text-[10px] text-gray-500">Smooth animation on reordering</span>
+                  <span className="text-[11px] text-bvg-yellow/90 font-medium">
+                    Hold left-click to drag &amp; reorder, or use arrows
+                  </span>
                 </div>
 
-                {/* Animated Reorderable List via Framer Motion layout */}
-                <div className="space-y-2">
-                  <AnimatePresence>
-                    {priorityOrder.map((key, idx) => {
-                      const isSelected = selectedActivities[key];
+                {/* Drag-and-drop Reorderable List via Framer Motion Reorder */}
+                <Reorder.Group
+                  axis="y"
+                  values={priorityOrder}
+                  onReorder={setPriorityOrder}
+                  className="space-y-2 list-none p-0 m-0"
+                >
+                  {priorityOrder.map((key, idx) => {
+                    const isSelected = selectedActivities[key];
 
-                      const labels = {
-                        museums: { title: 'Museums & Galleries', icon: Landmark, desc: 'World-class arts, cold war relics & Nefertiti' },
-                        cold_war: { title: 'Cold War & Wall Memorials', icon: ShieldCheck, desc: 'East Side Gallery, Bernauer Str. & Checkpoint Charlie' },
-                        cafes: { title: 'Specialty Cafés (4.2★+ Rated)', icon: Coffee, desc: 'Single origins, oat flat whites & artisanal roasters' },
-                        doner: { title: 'Iconic Döner & Street Food (or Splurge Dining)', icon: Utensils, desc: 'Mustafa’s, Rüyam, or Michelin tasting menus' },
-                        beer_gardens: { title: 'Craft Beer & Historic Beer Gardens (or Speakeasies)', icon: Beer, desc: 'Prater, BRLO or hidden mixology lounges' },
-                        clubs: { title: 'Legendary Berlin Club Culture', icon: Music, desc: 'House, techno and iconic nightlife institutions' },
-                        boat_tours: { title: 'Spree River & Canal Cruises', icon: Ship, desc: 'Historic 1h or 3.5h bridge sightseeing tours' }
-                      };
+                    const labels = {
+                      museums: { title: 'Museums & Galleries', icon: Landmark, desc: 'World-class arts, cold war relics & Nefertiti' },
+                      cold_war: { title: 'Cold War & Wall Memorials', icon: ShieldCheck, desc: 'East Side Gallery, Bernauer Str. & Checkpoint Charlie' },
+                      cafes: { title: 'Specialty Cafés (4.2★+ Rated)', icon: Coffee, desc: 'Single origins, oat flat whites & artisanal roasters' },
+                      doner: { title: 'Iconic Döner & Street Food (or Splurge Dining)', icon: Utensils, desc: 'Mustafa’s, Rüyam, or Michelin tasting menus' },
+                      beer_gardens: { title: 'Craft Beer & Historic Beer Gardens (or Speakeasies)', icon: Beer, desc: 'Prater, BRLO or hidden mixology lounges' },
+                      clubs: { title: 'Legendary Berlin Club Culture', icon: Music, desc: 'House, techno and iconic nightlife institutions' },
+                      boat_tours: { title: 'Spree River & Canal Cruises', icon: Ship, desc: 'Historic 1h or 3.5h bridge sightseeing tours' }
+                    };
 
-                      const meta = labels[key];
-                      const Icon = meta.icon;
+                    const meta = labels[key];
+                    const Icon = meta.icon;
 
-                      return (
-                        <motion.div
-                          key={key}
-                          layout
-                          transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-                          className={`flex items-center justify-between p-3 rounded-xl border ${
-                            isSelected
-                              ? 'bg-bvg-dark/90 border-white/20'
-                              : 'bg-black/20 border-white/5 opacity-50'
-                          }`}
-                        >
-                          <div 
-                            className="flex items-center space-x-3 cursor-pointer flex-1"
+                    return (
+                      <Reorder.Item
+                        key={key}
+                        value={key}
+                        whileDrag={{ scale: 1.02, boxShadow: '0 12px 28px rgba(0, 0, 0, 0.55)', zIndex: 20 }}
+                        transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                        className={`flex items-center justify-between p-3 rounded-xl border select-none cursor-grab active:cursor-grabbing ${
+                          isSelected
+                            ? 'bg-bvg-dark/90 border-white/20 hover:border-bvg-yellow/40'
+                            : 'bg-black/20 border-white/5 opacity-55'
+                        }`}
+                      >
+                        <div className="flex items-center space-x-3 flex-1 min-w-0">
+                          <GripVertical className="w-4 h-4 text-gray-500 flex-shrink-0" aria-hidden="true" />
+                          <button
+                            type="button"
+                            onPointerDown={(e) => e.stopPropagation()}
                             onClick={() => toggleActivity(key)}
+                            aria-label={`Toggle ${meta.title}`}
+                            className={`w-5 h-5 rounded-md flex items-center justify-center border transition-all flex-shrink-0 cursor-pointer ${
+                              isSelected ? 'bg-bvg-yellow text-bvg-dark border-bvg-yellow font-bold' : 'border-white/30 hover:border-white/60'
+                            }`}
                           >
-                            <div className={`w-5 h-5 rounded-md flex items-center justify-center border transition-all ${
-                              isSelected ? 'bg-bvg-yellow text-bvg-dark border-bvg-yellow font-bold' : 'border-white/30'
-                            }`}>
-                              {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                            </div>
-                            <Icon className={`w-4 h-4 ${isSelected ? 'text-bvg-yellow' : 'text-gray-500'}`} />
-                            <div>
-                              <div className="text-xs font-bold text-white">{meta.title}</div>
-                              <div className="text-[10px] text-gray-400">{meta.desc}</div>
-                            </div>
+                            {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                          </button>
+                          <Icon className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-bvg-yellow' : 'text-gray-500'}`} />
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-white truncate">{meta.title}</div>
+                            <div className="text-[10px] text-gray-400 truncate">{meta.desc}</div>
                           </div>
+                        </div>
 
-                          {/* Priority Smooth Arrows */}
-                          <div className="flex items-center space-x-1 pl-2 border-l border-white/10 ml-2">
-                            <button
-                              onClick={() => movePriority(idx, 'up')}
-                              disabled={idx === 0}
-                              className="p-1 rounded hover:bg-white/10 disabled:opacity-20 text-gray-400 hover:text-white cursor-pointer transition-transform active:scale-90"
-                            >
-                              <ArrowUp className="w-3.5 h-3.5" />
-                            </button>
-                            <span className="text-[10px] font-mono text-gray-400 w-4 text-center font-bold">{idx + 1}</span>
-                            <button
-                              onClick={() => movePriority(idx, 'down')}
-                              disabled={idx === priorityOrder.length - 1}
-                              className="p-1 rounded hover:bg-white/10 disabled:opacity-20 text-gray-400 hover:text-white cursor-pointer transition-transform active:scale-90"
-                            >
-                              <ArrowDown className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                  </AnimatePresence>
-                </div>
+                        {/* Priority Smooth Arrows */}
+                        <div
+                          className="flex items-center space-x-1 pl-2 border-l border-white/10 ml-2 flex-shrink-0"
+                          onPointerDown={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => movePriority(idx, 'up')}
+                            disabled={idx === 0}
+                            className="p-1.5 rounded hover:bg-white/10 disabled:opacity-20 text-gray-400 hover:text-white cursor-pointer transition-transform active:scale-90"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="text-[10px] font-mono text-gray-400 w-4 text-center font-bold">{idx + 1}</span>
+                          <button
+                            type="button"
+                            onClick={() => movePriority(idx, 'down')}
+                            disabled={idx === priorityOrder.length - 1}
+                            className="p-1.5 rounded hover:bg-white/10 disabled:opacity-20 text-gray-400 hover:text-white cursor-pointer transition-transform active:scale-90"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </Reorder.Item>
+                    );
+                  })}
+                </Reorder.Group>
               </div>
 
               {/* 5. Sub-Filters: Museum 3-Way Category & Clubs */}
@@ -594,18 +697,109 @@ export default function ItineraryPlannerModal({ isOpen, onClose, onApplyToChat }
                 )}
               </div>
 
-              {/* 6. Custom Details input */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-400 block">
-                  Optional: Special Interests or Dietary Preferences
-                </label>
-                <input
-                  type="text"
-                  value={customDetails}
-                  onChange={(e) => setCustomDetails(e.target.value)}
-                  placeholder="e.g. Vegetarian only, love Bauhaus architecture, visiting with a partner..."
-                  className="w-full bg-bvg-gray/50 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-bvg-yellow"
-                />
+              {/* 6. Smart Preference Chips + Keyword-Aware Custom Details with Live Autocomplete */}
+              <div className="bg-bvg-gray/30 border border-white/10 rounded-xl p-4 sm:p-5 space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center space-x-2.5">
+                    <Sparkles className="w-6 h-6 text-bvg-yellow flex-shrink-0" />
+                    <span>Optional: Special Interests or Dietary Preferences</span>
+                  </label>
+                  <span className="text-[11px] text-emerald-400 font-bold">
+                    200+ smart keywords recognized live
+                  </span>
+                </div>
+
+                {/* Clickable Smart Preference Chips */}
+                <div className="flex flex-wrap gap-2">
+                  {SMART_PREFERENCE_CHIPS.map((chip) => {
+                    const active = selectedChips.includes(chip.id);
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => toggleChip(chip.id)}
+                        className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-metro cursor-pointer border min-h-[38px] ${
+                          active
+                            ? 'bg-bvg-yellow text-bvg-dark border-bvg-yellow shadow-md shadow-bvg-yellow/20'
+                            : 'bg-bvg-dark/70 text-gray-200 border-white/15 hover:border-bvg-yellow/50 hover:text-white'
+                        }`}
+                      >
+                        <span>{chip.emoji}</span>
+                        <span>{chip.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    value={customDetails}
+                    onChange={(e) => {
+                      setCustomDetails(e.target.value);
+                      setIsSugDismissed(false);
+                      setHighlightedSugIdx(0);
+                    }}
+                    onKeyDown={handlePreferenceKeyDown}
+                    placeholder="Start typing e.g. 'vint' for Vintage Shops, 'jazz' for Jazz Bars, 'spa' for Vabali, 'brunch', 'vegan'..."
+                    className="w-full bg-bvg-dark/85 border border-white/20 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-bvg-yellow focus:ring-2 focus:ring-bvg-yellow/25"
+                  />
+
+                  {/* Live Clickable & Keyboard-Navigable Autocomplete Suggestions */}
+                  {keywordSuggestions.length > 0 && (
+                    <div className="bg-[#181A28] border border-bvg-yellow/40 rounded-xl p-2.5 shadow-xl space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-bvg-yellow">
+                          Matching Suggestions — Click or press Enter:
+                        </span>
+                        <span className="text-[10px] text-gray-400 font-mono">
+                          ↑↓ Navigate • Enter Select • Esc Close
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {keywordSuggestions.map((sug, idx) => {
+                          const isHighlighted = idx === highlightedSugIdx;
+                          return (
+                            <button
+                              key={sug.text}
+                              type="button"
+                              onMouseEnter={() => setHighlightedSugIdx(idx)}
+                              onClick={() => handleSelectSuggestion(sug)}
+                              className={`inline-flex items-center space-x-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold border transition-metro cursor-pointer min-h-[38px] ${
+                                isHighlighted
+                                  ? 'bg-bvg-yellow text-bvg-dark border-bvg-yellow shadow-md shadow-bvg-yellow/25'
+                                  : 'bg-white/10 hover:bg-bvg-yellow hover:text-bvg-dark text-white border-white/15 hover:border-bvg-yellow'
+                              }`}
+                            >
+                              <span>{sug.emoji}</span>
+                              <span>{sug.text}</span>
+                              <span className="text-[10px] opacity-75 font-medium hidden sm:inline">
+                                ({sug.category})
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Live Detected Preferences Preview */}
+                {liveDetectedPrefs.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span className="text-[10px] font-bold uppercase text-emerald-400 mr-1">
+                      ✓ Active Filters:
+                    </span>
+                    {liveDetectedPrefs.map((pref) => (
+                      <span
+                        key={pref.id}
+                        className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                      >
+                        {pref.emoji} {pref.label}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Generate CTA */}
@@ -638,7 +832,11 @@ export default function ItineraryPlannerModal({ isOpen, onClose, onApplyToChat }
                     )}
                   </div>
                   <h4 className="text-lg font-black text-white mt-0.5">
-                    {generatedPlan.dayCount}-Day Berlin Itinerary ({generatedPlan.startDate} – {generatedPlan.endDate})
+                    {generatedPlan.dayCount}-Day Berlin Itinerary (
+                    {generatedPlan.dayCount === 1
+                      ? generatedPlan.startDate
+                      : `${generatedPlan.startDate} – ${generatedPlan.endDate}`}
+                    )
                   </h4>
                   <p className="text-xs text-gray-300">
                     Clustered in the same district per day. Click <strong>Substitute</strong> to swap any place.
@@ -675,6 +873,29 @@ export default function ItineraryPlannerModal({ isOpen, onClose, onApplyToChat }
                   </button>
                 </div>
               </div>
+
+              {/* Applied Preferences Confirmation Banner */}
+              {generatedPlan.appliedPreferences?.length > 0 && (
+                <div className="p-4 rounded-xl bg-bvg-yellow/10 border border-bvg-yellow/35 space-y-2">
+                  <div className="flex items-center space-x-2 text-xs font-black uppercase tracking-wider text-bvg-yellow">
+                    <Check className="w-4 h-4 stroke-[3]" />
+                    <span>Applied Custom Preferences ({generatedPlan.appliedPreferences.length})</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {generatedPlan.appliedPreferences.map((pref) => (
+                      <div
+                        key={pref.id}
+                        className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-lg bg-bvg-dark/90 border border-bvg-yellow/30 text-xs"
+                        title={pref.effectSummary}
+                      >
+                        <span>{pref.emoji}</span>
+                        <span className="font-bold text-white">{pref.label}</span>
+                        <span className="text-[11px] text-gray-400 hidden sm:inline">— {pref.effectSummary}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Day-by-Day Cards */}
               <div className="space-y-4">
@@ -779,28 +1000,39 @@ export default function ItineraryPlannerModal({ isOpen, onClose, onApplyToChat }
                 ))}
               </div>
 
-              {/* Chat transfer button */}
-              <div className="p-4 rounded-xl bg-bvg-dark border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-xs text-gray-400">
-                  Want Alex to answer questions or give local insider tips for these specific spots?
+              {/* Chat transfer button (modal mode only) */}
+              {!embedded && onApplyToChat && (
+                <div className="p-4 rounded-xl bg-bvg-dark border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-xs text-gray-400">
+                    Want Alex to answer questions or give local insider tips for these specific spots?
+                  </div>
+                  <button
+                    onClick={() => {
+                      if (onApplyToChat) {
+                        onApplyToChat(`Alex, I generated a ${generatedPlan.dayCount}-day Berlin trip itinerary from ${generatedPlan.startDate} to ${generatedPlan.endDate} (${generatedPlan.isRainMode ? 'Rain Mode' : 'Sunny'}, Tier: ${generatedPlan.budgetTier}). Can you give me insider tips for these days?`);
+                      }
+                      if (onClose) onClose();
+                    }}
+                    className="px-4 py-2 rounded-lg bg-bvg-yellow text-bvg-dark font-extrabold text-xs hover:bg-yellow-400 transition-colors cursor-pointer"
+                  >
+                    Discuss Itinerary with Alex in Chat ➔
+                  </button>
                 </div>
-                <button
-                  onClick={() => {
-                    if (onApplyToChat) {
-                      onApplyToChat(`Alex, I generated a ${generatedPlan.dayCount}-day Berlin trip itinerary from ${generatedPlan.startDate} to ${generatedPlan.endDate} (${generatedPlan.isRainMode ? 'Rain Mode' : 'Sunny'}, Tier: ${generatedPlan.budgetTier}). Can you give me insider tips for these days?`);
-                    }
-                    onClose();
-                  }}
-                  className="px-4 py-2 rounded-lg bg-bvg-yellow text-bvg-dark font-extrabold text-xs hover:bg-yellow-400 transition-colors cursor-pointer"
-                >
-                  Discuss Itinerary with Alex in Chat ➔
-                </button>
-              </div>
+              )}
             </div>
           )}
 
         </div>
       </div>
+  );
+
+  if (embedded) {
+    return content;
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+      {content}
     </div>
   );
 }

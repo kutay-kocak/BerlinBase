@@ -4,7 +4,7 @@ import {
   MapPin, 
   Compass, 
   Sparkles, 
-  Bot,
+  Calendar,
   ExternalLink,
   Loader2
 } from 'lucide-react';
@@ -19,7 +19,7 @@ import { BBLogo } from './components/BBLogo';
 // Heavy secondary tabs loaded on-demand (Code-Splitting for speed & zero initial lag)
 const BerlinDistrictMap = lazy(() => import('./components/BerlinDistrictMap'));
 const PowerBIDashboard = lazy(() => import('./components/PowerBIDashboard'));
-const AIBerlinBuddy = lazy(() => import('./components/AIBerlinBuddy'));
+const ItineraryPlannerModal = lazy(() => import('./components/ItineraryPlannerModal'));
 
 // Elegant BVG-styled skeleton loader for deferred tab transitions
 const TabFallbackLoader = ({ message = 'Loading Berlin module...' }) => (
@@ -34,13 +34,37 @@ const TabFallbackLoader = ({ message = 'Loading Berlin module...' }) => (
 export default function App() {
   const [activeTab, setActiveTab] = useState('explore');
 
-  // Streamlined tabs
+  // Streamlined tabs with permanent U-Bahn Line Colors theme
   const tabs = [
-    { id: 'explore', label: 'Explore & Vibe', icon: Compass, badge: 'Main' },
-    { id: 'apps', label: 'Apps & Life Hacks', icon: Smartphone },
-    { id: 'map', label: 'Map & Price Analytics', icon: MapPin },
-    { id: 'buddy', label: 'AI Travel Planner', icon: Bot, badge: 'Gemini' },
+    { id: 'explore', label: 'Explore & Vibe', icon: Compass, lineColor: 'yellow' },
+    { id: 'apps', label: 'Apps & Life Hacks', icon: Smartphone, lineColor: 'cyan' },
+    { id: 'map', label: 'Map & Price Analytics', icon: MapPin, lineColor: 'emerald' },
+    { id: 'planner', label: 'Plan Your Travel', icon: Calendar, lineColor: 'orange' },
   ];
+
+  const getTabClasses = (tab, isActive) => {
+    const activeStyles = {
+      yellow: 'bg-bvg-yellow text-bvg-dark font-black border-bvg-yellow shadow-lg shadow-bvg-yellow/25',
+      cyan: 'bg-cyan-400 text-[#0B0C12] font-black border-cyan-300 shadow-lg shadow-cyan-400/25',
+      emerald: 'bg-emerald-400 text-[#0B0C12] font-black border-emerald-300 shadow-lg shadow-emerald-400/25',
+      orange: 'bg-orange-400 text-[#0B0C12] font-black border-orange-300 shadow-lg shadow-orange-400/25',
+    };
+    const inactiveStyles = {
+      yellow: 'bg-bvg-yellow/10 text-[#FDE047] border-bvg-yellow/35 hover:bg-bvg-yellow/20',
+      cyan: 'bg-cyan-500/10 text-cyan-300 border-cyan-400/35 hover:bg-cyan-500/20',
+      emerald: 'bg-emerald-500/10 text-emerald-300 border-emerald-400/35 hover:bg-emerald-500/20',
+      orange: 'bg-orange-500/10 text-orange-300 border-orange-400/35 hover:bg-orange-500/20',
+    };
+    return isActive ? activeStyles[tab.lineColor] : inactiveStyles[tab.lineColor];
+  };
+
+  const getTabIconColor = (tab, isActive) => {
+    if (isActive) return 'text-[#0B0C12]';
+    if (tab.lineColor === 'yellow') return 'text-bvg-yellow';
+    if (tab.lineColor === 'cyan') return 'text-cyan-400';
+    if (tab.lineColor === 'emerald') return 'text-emerald-400';
+    return 'text-orange-400';
+  };
 
   // Smooth scroll handler for hero intent cards
   const handleHeroIntent = (targetId) => {
@@ -58,7 +82,7 @@ export default function App() {
       
       {/* 1. TOP BRAND & TAB HEADER (EN ÜST KISIM) */}
       <header className="border-b border-white/10 bg-[#0E0F17]/95 backdrop-blur-md sticky top-0 z-50 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[76px] py-2.5 flex items-center justify-between gap-3">
           
           {/* Official BB Logo #31 Brand */}
           <div 
@@ -80,25 +104,25 @@ export default function App() {
           <div className="flex items-center space-x-2 sm:space-x-3">
 
             {/* All About Berlin with Helpful & Detailed Blog label */}
-            <div className="flex items-center space-x-1.5">
-              <span className="text-[11px] text-gray-400 hidden lg:inline font-medium">Helpful & Detailed Blog:</span>
+            <div className="flex items-center space-x-2.5">
+              <span className="text-xs text-gray-300 hidden lg:inline font-semibold tracking-wide">Helpful &amp; Detailed Blog:</span>
               <a 
                 href="https://allaboutberlin.com" 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="inline-flex items-center space-x-1 text-xs text-gray-300 hover:text-bvg-yellow transition-colors border border-white/10 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/5 hover:border-bvg-yellow/40 hover:bg-white/10"
+                className="inline-flex items-center space-x-2 text-sm sm:text-base font-extrabold text-white bg-gradient-to-r from-[#991B1B] via-[#C8102E] to-[#E30613] hover:from-[#B91C1C] hover:to-[#EF4444] transition-metro border border-red-400/50 px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg min-h-[46px] shadow-lg shadow-red-900/40 hover:shadow-red-600/45 hover:-translate-y-0.5"
                 title="Official German relocation bureaucracy and legal guides"
               >
                 <span className="hidden sm:inline">All About Berlin</span>
-                <span className="sm:hidden">AAB</span>
-                <ExternalLink className="w-3.5 h-3.5" />
+                <span className="sm:hidden">All About Berlin</span>
+                <ExternalLink className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
               </a>
             </div>
           </div>
         </div>
 
-        {/* Tab Navigation */}
-        <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-1 overflow-x-auto no-scrollbar pb-1 pt-1 border-t border-white/5">
+        {/* Tab Navigation - Optimized to fit cleanly on 850px-1024px+ screens */}
+        <nav className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center gap-1.5 sm:gap-2 lg:gap-3 overflow-x-auto no-scrollbar py-2.5 border-t border-white/10">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -106,21 +130,10 @@ export default function App() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all duration-200 min-h-[40px] cursor-pointer ${
-                  isActive
-                    ? 'bg-bvg-yellow text-bvg-dark font-bold shadow-md shadow-bvg-yellow/20'
-                    : 'text-gray-300 hover:text-white hover:bg-white/10'
-                }`}
+                className={`flex items-center justify-center space-x-2 px-3 sm:px-3.5 md:px-4 lg:px-5 xl:px-6 py-2.5 lg:py-3 rounded-xl text-xs sm:text-sm md:text-[14px] lg:text-base xl:text-[17px] font-bold whitespace-nowrap transition-metro min-h-[48px] lg:min-h-[52px] cursor-pointer border flex-shrink-0 ${getTabClasses(tab, isActive)}`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-bvg-dark' : 'text-bvg-yellow'}`} />
+                <Icon className={`w-4 h-4 lg:w-5 lg:h-5 flex-shrink-0 ${getTabIconColor(tab, isActive)}`} />
                 <span>{tab.label}</span>
-                {tab.badge && (
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold uppercase ${
-                    isActive ? 'bg-bvg-dark text-bvg-yellow' : 'bg-white/10 text-gray-300'
-                  }`}>
-                    {tab.badge}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -140,20 +153,7 @@ export default function App() {
           <div className="space-y-16">
             
             {/* 1. Best Neighborhood Section */}
-            <section id="best-neighborhood" className="scroll-mt-24 space-y-8">
-              <div className="border-b border-white/10 pb-4">
-                <div className="inline-flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-bvg-yellow bg-bvg-yellow/10 px-3 py-1 rounded-full border border-bvg-yellow/20 mb-2">
-                  <Compass className="w-3.5 h-3.5" />
-                  <span>Interactive Neighborhood Matching</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                  Best Neighborhood For You
-                </h2>
-                <p className="text-sm text-gray-300 mt-1">
-                  Answer 5 quick lifestyle questions to discover your ideal Berlin district match and calculate your realistic monthly living budget.
-                </p>
-              </div>
-
+            <section id="best-neighborhood" className="scroll-mt-36 space-y-8">
               {/* Quiz Wizard */}
               <BestNeighborhoodQuiz onNavigateToDistrict={() => setActiveTab('map')} />
 
@@ -162,20 +162,7 @@ export default function App() {
             </section>
 
             {/* 2. Activities & Flea Markets Section */}
-            <section id="activities" className="scroll-mt-24 space-y-6 pt-6 border-t border-white/10">
-              <div className="pb-2">
-                <div className="inline-flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-cyan-400 bg-cyan-500/10 px-3 py-1 rounded-full border border-cyan-500/20 mb-2">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Culture, Lakes & Markets</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                  Explore Berlin Activities & Life
-                </h2>
-                <p className="text-sm text-gray-300 mt-1">
-                  From iconic Mauerpark Sunday karaoke to swimming in Schlachtensee and discovering secret flea markets.
-                </p>
-              </div>
-
+            <section id="activities" className="scroll-mt-36 space-y-6 pt-6 border-t border-white/10">
               {/* Activities Component */}
               <Activities />
             </section>
@@ -202,11 +189,11 @@ export default function App() {
           </section>
         )}
 
-        {/* TAB 4: AI BERLIN BUDDY */}
-        {activeTab === 'buddy' && (
+        {/* TAB 4: PLAN YOUR TRAVEL (Direct Itinerary Planner Page) */}
+        {activeTab === 'planner' && (
           <section className="space-y-6">
-            <Suspense fallback={<TabFallbackLoader message="Initializing AI Berlin Travel & Relocation Buddy..." />}>
-              <AIBerlinBuddy />
+            <Suspense fallback={<TabFallbackLoader message="Loading Berlin Travel Itinerary Planner..." />}>
+              <ItineraryPlannerModal isOpen={true} embedded={true} />
             </Suspense>
           </section>
         )}
@@ -231,7 +218,7 @@ export default function App() {
               }`}
             >
               <Icon className={`w-5 h-5 mb-1 transition-transform ${isActive ? 'scale-110 text-bvg-yellow' : ''}`} />
-              <span className="text-[10px] tracking-tight">{tab.id === 'explore' ? 'Explore' : tab.id === 'apps' ? 'Apps' : tab.id === 'map' ? 'Map' : 'AI Planner'}</span>
+              <span className="text-[10px] tracking-tight">{tab.id === 'explore' ? 'Explore' : tab.id === 'apps' ? 'Apps' : tab.id === 'map' ? 'Map' : 'Plan Trip'}</span>
             </button>
           );
         })}

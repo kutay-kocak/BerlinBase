@@ -270,9 +270,6 @@ export default function BestNeighborhoodQuiz({ onNavigateToDistrict }) {
                 5-Step Smart Vibe Match
               </span>
             </div>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Personalized district recommendations matching your budget, commute tolerance, and lifestyle.
-            </p>
           </div>
         </div>
 
