@@ -165,16 +165,16 @@ export default function UsefulApps() {
           </div>
         </div>
 
-        {/* Category Pills - Permanent U-Bahn Multi-Color, single row across all widths */}
+        {/* Category Pills - Proportional flex-auto sizing prevents text overflow/collision */}
         <div className="pt-5 border-t border-white/10 mt-5">
-          <div className="flex flex-nowrap gap-1.5 lg:gap-2 p-2 rounded-xl border-2 border-white/20 bg-white/[0.03] overflow-x-auto no-scrollbar">
+          <div className="flex flex-nowrap gap-2 p-2 rounded-xl border-2 border-white/20 bg-white/[0.03] overflow-x-auto no-scrollbar">
             {categories.map((c) => {
               const isActive = selectedCategory === c.id;
               return (
                 <button
                   key={c.id}
                   onClick={() => setSelectedCategory(c.id)}
-                  className={`flex-1 inline-flex items-center justify-center text-center px-3 xl:px-4 py-3 rounded-lg text-xs sm:text-[13px] xl:text-[15px] font-extrabold transition-metro cursor-pointer min-h-[50px] border leading-tight whitespace-nowrap min-w-max lg:min-w-0 ${getAppsTabClass(c, isActive)}`}
+                  className={`flex-auto inline-flex items-center justify-center text-center px-3.5 xl:px-5 py-3 rounded-lg text-xs sm:text-[13px] xl:text-[15px] font-extrabold transition-metro cursor-pointer min-h-[50px] border leading-tight whitespace-nowrap flex-shrink-0 ${getAppsTabClass(c, isActive)}`}
                 >
                   {c.label}
                 </button>

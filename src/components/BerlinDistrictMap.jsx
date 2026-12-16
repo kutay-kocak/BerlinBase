@@ -145,8 +145,8 @@ export default function BerlinDistrictMap() {
 
       {/* Direct Map Controls Bar - Permanent BVG Yellow metrics on a single row across all widths */}
       <div className="bg-bvg-gray/40 p-3.5 rounded-xl border border-white/10 space-y-2.5">
-        {/* 5 Master Categories - Strictly single horizontal row */}
-        <div className="flex flex-nowrap items-center gap-1.5 lg:gap-2 overflow-x-auto no-scrollbar p-1.5 rounded-xl border-2 border-bvg-yellow/55 bg-bvg-yellow/[0.04]">
+        {/* 5 Master Categories - Strictly single horizontal row with proportional flex-auto sizing */}
+        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar p-1.5 rounded-xl border-2 border-bvg-yellow/55 bg-bvg-yellow/[0.04]">
           {metricButtons.map((btn) => {
             const Icon = btn.icon;
             const isActive = selectedMetric === btn.id;
@@ -154,7 +154,7 @@ export default function BerlinDistrictMap() {
               <button
                 key={btn.id}
                 onClick={() => setSelectedMetric(btn.id)}
-                className={`flex-1 inline-flex items-center justify-center space-x-1.5 px-2.5 lg:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs lg:text-[13px] xl:text-sm font-extrabold transition-metro cursor-pointer min-h-[44px] border-2 whitespace-nowrap min-w-max lg:min-w-0 ${getMetricButtonClasses(isActive)}`}
+                className={`flex-auto inline-flex items-center justify-center space-x-1.5 px-3 lg:px-4 py-2 rounded-lg text-xs lg:text-[13px] xl:text-sm font-extrabold transition-metro cursor-pointer min-h-[44px] border-2 whitespace-nowrap flex-shrink-0 ${getMetricButtonClasses(isActive)}`}
               >
                 <Icon className="w-3.5 h-3.5 lg:w-4 lg:h-4 flex-shrink-0" />
                 <span>{btn.label}</span>

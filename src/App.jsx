@@ -82,7 +82,7 @@ export default function App() {
       
       {/* 1. TOP BRAND & TAB HEADER (EN ÜST KISIM) */}
       <header className="border-b border-white/10 bg-[#0E0F17]/95 backdrop-blur-md sticky top-0 z-50 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[76px] py-2.5 flex items-center justify-between gap-3">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 min-h-[76px] py-2.5 flex items-center justify-between gap-3">
           
           {/* Official BB Logo #31 Brand */}
           <div 
@@ -122,7 +122,7 @@ export default function App() {
         </div>
 
         {/* Tab Navigation - Optimized to fit cleanly on 850px-1024px+ screens */}
-        <nav className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center gap-1.5 sm:gap-2 lg:gap-3 overflow-x-auto no-scrollbar py-2.5 border-t border-white/10">
+        <nav className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 flex items-center gap-1.5 sm:gap-2 lg:gap-3 overflow-x-auto no-scrollbar py-2.5 border-t border-white/10">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -146,7 +146,7 @@ export default function App() {
       )}
 
       {/* 3. MAIN CONTENT AREA (ANIMASYONUN HEMEN ALTI DİREKT BEST NEIGHBORHOOD İLE BAŞLAR) */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20 md:pb-8 space-y-12">
+      <main className="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20 md:pb-8 space-y-12">
         
         {/* TAB 1: EXPLORE & VIBE */}
         {activeTab === 'explore' && (

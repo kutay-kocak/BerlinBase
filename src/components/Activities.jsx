@@ -232,16 +232,16 @@ export default function Activities() {
           </div>
         </div>
 
-        {/* Category Pills - ~1.5x enlarged, permanent U-Bahn Multi-Color, strictly single row across all widths */}
+        {/* Category Pills - Proportional flex-auto sizing with tuned padding so all 5 tabs fit cleanly with zero right clipping */}
         <div className="pt-5 border-t border-white/10 mt-5">
-          <div className="flex flex-nowrap gap-1.5 lg:gap-2 p-2 rounded-xl border-2 border-white/20 bg-white/[0.03] overflow-x-auto no-scrollbar">
+          <div className="flex flex-nowrap gap-1.5 xl:gap-2 p-2 rounded-xl border-2 border-white/20 bg-white/[0.03] overflow-x-auto no-scrollbar">
             {categories.map((c) => {
               const isActive = activeCategory === c.id;
               return (
                 <button
                   key={c.id}
                   onClick={() => setActiveCategory(c.id)}
-                  className={`flex-1 inline-flex items-center justify-center text-center px-3 xl:px-4 py-3 rounded-lg text-xs sm:text-[13px] xl:text-[15px] font-extrabold transition-metro cursor-pointer min-h-[50px] border leading-tight whitespace-nowrap min-w-max lg:min-w-0 ${getSubTabButtonClass(c, isActive)}`}
+                  className={`flex-auto inline-flex items-center justify-center text-center px-2.5 xl:px-3.5 py-3 rounded-lg text-xs sm:text-[13px] xl:text-sm font-extrabold transition-metro cursor-pointer min-h-[50px] border leading-tight whitespace-nowrap flex-shrink-0 ${getSubTabButtonClass(c, isActive)}`}
                 >
                   {c.label}
                 </button>

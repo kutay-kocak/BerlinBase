@@ -3,6 +3,17 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    font-size: 16px;
+  }
+
+  /* Slightly closer, fuller scale on large desktop monitors (matches zoomed-in local feel cleanly) */
+  @media (min-width: 1280px) {
+    html {
+      font-size: 17.5px;
+    }
+  }
+
   body {
     background-color: #1A1A24;
     color: #F8F9FA;
