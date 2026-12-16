@@ -85,11 +85,13 @@ const TARGETED_VENUES = {
   },
   wellness_spa: {
     mitte: { name: 'Vabali Spa Berlin (Balinese Thermal Retreat)', area: 'Mitte (Near Hauptbahnhof)', price: '€€€', detail: 'Serene Balinese-inspired sauna village, heated outdoor pools & silent relaxation decks.', mapQuery: 'Vabali Spa Berlin' },
-    kreuzberg: { name: 'Liquidrom Thermal Bath & Underwater Music Dome', area: 'Kreuzberg (Möckernstr.)', price: '€€€', detail: 'Iconic dark concrete dome with warm saltwater pool, ambient underwater music & saunas.', mapQuery: 'Liquidrom Berlin' }
+    kreuzberg: { name: 'Liquidrom Thermal Bath & Underwater Music Dome', area: 'Kreuzberg (Möckernstr.)', price: '€€€', detail: 'Iconic dark concrete dome with warm saltwater pool, ambient underwater music & saunas.', mapQuery: 'Liquidrom Berlin' },
+    neukoelln: { name: 'Stadtbad Neukölln (Historic Neo-Classical Thermal Bath)', area: 'Neukölln (Ganghoferstr.)', price: '€€', detail: 'Grand 1914 Roman-style mosaic swimming halls, Finnish sauna & tranquil steam rooms.', mapQuery: 'Stadtbad Neukölln Berlin' }
   },
   food_markets_street: {
     mitte: { name: 'Arminiusmarkthalle (Historic Food Hall)', area: 'Mitte (Moabit)', price: '€€', detail: '1891 market hall packed with global street food kitchens, craft beer & fresh produce.', mapQuery: 'Arminiusmarkthalle Berlin' },
-    kreuzberg: { name: 'Markthalle Neun (Berlin’s Iconic Food Hall)', area: 'Kreuzberg (Eisenbahnstr.)', price: '€€', detail: 'Artisan bakeries, handmade pasta, local cheese & legendary Street Food Thursday.', mapQuery: 'Markthalle Neun Berlin' }
+    kreuzberg: { name: 'Markthalle Neun (Berlin’s Iconic Food Hall)', area: 'Kreuzberg (Eisenbahnstr.)', price: '€€', detail: 'Artisan bakeries, handmade pasta, local cheese & legendary Street Food Thursday.', mapQuery: 'Markthalle Neun Berlin' },
+    bergmannkiez: { name: 'Marheineke Markthalle (Bergmannkiez)', area: 'Kreuzberg (Marheinekeplatz)', price: '€€', detail: 'Beloved local market hall with Mediterranean tapas, organic bakeries & fresh pasta.', mapQuery: 'Marheineke Markthalle Berlin' }
   },
   asian_global_dining: {
     mitte: { name: 'Cocolo Ramen (Gipsstraße) & Wen Cheng Noodles', area: 'Mitte', price: '€€', detail: 'Authentic hand-pulled Biang Biang noodles & cult-favorite tonkotsu/veggie ramen.', mapQuery: 'Cocolo Ramen Mitte Berlin' },
@@ -110,7 +112,9 @@ const TARGETED_VENUES = {
     kreuzberg: { name: 'SO36 & Oranienstraße Queer Kiez Walk', area: 'Kreuzberg', price: '€', detail: 'Iconic queer-welcoming cultural hub, indie bookshops & historic community bars.', mapQuery: 'SO36 Berlin' }
   },
   opera_classical: {
-    mitte: { name: 'Berliner Philharmonie & Konzerthaus Gendarmenmarkt', area: 'Mitte / Kulturforum', price: '€€', detail: 'World-acclaimed symphony acoustics & grand neoclassical concert hall.', mapQuery: 'Berliner Philharmonie Berlin' }
+    mitte: { name: 'Berliner Philharmonie & Konzerthaus Gendarmenmarkt', area: 'Mitte / Kulturforum', price: '€€', detail: 'World-acclaimed symphony acoustics & grand neoclassical concert hall.', mapQuery: 'Berliner Philharmonie Berlin' },
+    unter_den_linden: { name: 'Staatsoper Unter den Linden', area: 'Mitte (Bebelplatz)', price: '€€€', detail: 'Historic 1742 royal opera house hosting world-class opera & classical recitals.', mapQuery: 'Staatsoper Unter den Linden Berlin' },
+    charlottenburg: { name: 'Deutsche Oper Berlin', area: 'Charlottenburg', price: '€€', detail: 'Berlin’s largest opera house celebrated for dramatic Wagner, Verdi & modern productions.', mapQuery: 'Deutsche Oper Berlin' }
   },
   boutique_shopping: {
     mitte: { name: 'Hackescher Höfe & Alte Schönhauser Concept Stores', area: 'Mitte', price: '€€', detail: '8 interconnected Art Nouveau courtyards filled with Berlin indie fashion & design studios.', mapQuery: 'Hackescher Höfe Berlin' },
@@ -216,10 +220,12 @@ export function generateItineraryPlan({
     if (includeMuseumToday) {
       if (flags.vintageThrift && TARGETED_VENUES.vintage_thrift[clusterKey]) {
         const v = TARGETED_VENUES.vintage_thrift[clusterKey];
+        const vList = Object.values(TARGETED_VENUES.vintage_thrift);
         dayStops.push({
           categoryKey: 'museums',
+          targetedPoolKey: 'vintage_thrift',
           clusterKey,
-          currentAltIdx: 0,
+          currentAltIdx: Math.max(0, vList.findIndex(x => x.name === v.name)),
           time: '11:00 AM',
           type: '🛍️ Vintage Shops & Flea Markets',
           title: v.name,
@@ -231,10 +237,12 @@ export function generateItineraryPlan({
         });
       } else if (flags.vinylRecords && TARGETED_VENUES.vinyl_records[clusterKey]) {
         const v = TARGETED_VENUES.vinyl_records[clusterKey];
+        const vList = Object.values(TARGETED_VENUES.vinyl_records);
         dayStops.push({
           categoryKey: 'museums',
+          targetedPoolKey: 'vinyl_records',
           clusterKey,
-          currentAltIdx: 0,
+          currentAltIdx: Math.max(0, vList.findIndex(x => x.name === v.name)),
           time: '11:00 AM',
           type: '💿 Vinyl & Record Digging',
           title: v.name,
@@ -246,10 +254,12 @@ export function generateItineraryPlan({
         });
       } else if (flags.wellnessSpa && (TARGETED_VENUES.wellness_spa[clusterKey] || TARGETED_VENUES.wellness_spa.mitte)) {
         const v = TARGETED_VENUES.wellness_spa[clusterKey] || TARGETED_VENUES.wellness_spa.mitte;
+        const vList = Object.values(TARGETED_VENUES.wellness_spa);
         dayStops.push({
           categoryKey: 'museums',
+          targetedPoolKey: 'wellness_spa',
           clusterKey,
-          currentAltIdx: 0,
+          currentAltIdx: Math.max(0, vList.findIndex(x => x.name === v.name)),
           time: '11:00 AM',
           type: '🧖 Spa, Sauna & Thermal Wellness',
           title: v.name,
@@ -261,10 +271,12 @@ export function generateItineraryPlan({
         });
       } else if (flags.queerLgbtq && (TARGETED_VENUES.queer_lgbtq[clusterKey] || TARGETED_VENUES.queer_lgbtq.mitte)) {
         const v = TARGETED_VENUES.queer_lgbtq[clusterKey] || TARGETED_VENUES.queer_lgbtq.mitte;
+        const vList = Object.values(TARGETED_VENUES.queer_lgbtq);
         dayStops.push({
           categoryKey: 'museums',
+          targetedPoolKey: 'queer_lgbtq',
           clusterKey,
-          currentAltIdx: 0,
+          currentAltIdx: Math.max(0, vList.findIndex(x => x.name === v.name)),
           time: '11:00 AM',
           type: '🏳️‍🌈 Queer & LGBTQ+ Culture',
           title: v.name,
@@ -278,6 +290,7 @@ export function generateItineraryPlan({
         const v = TARGETED_VENUES.opera_classical.mitte;
         dayStops.push({
           categoryKey: 'museums',
+          targetedPoolKey: 'opera_classical',
           clusterKey,
           currentAltIdx: 0,
           time: '11:00 AM',
@@ -291,10 +304,12 @@ export function generateItineraryPlan({
         });
       } else if (flags.bookshopsCoworking && (TARGETED_VENUES.bookshops_coworking[clusterKey] || TARGETED_VENUES.bookshops_coworking.mitte)) {
         const v = TARGETED_VENUES.bookshops_coworking[clusterKey] || TARGETED_VENUES.bookshops_coworking.mitte;
+        const vList = Object.values(TARGETED_VENUES.bookshops_coworking);
         dayStops.push({
           categoryKey: 'museums',
+          targetedPoolKey: 'bookshops_coworking',
           clusterKey,
-          currentAltIdx: 0,
+          currentAltIdx: Math.max(0, vList.findIndex(x => x.name === v.name)),
           time: '11:00 AM',
           type: '📚 Indie Bookshop & Reading Stop',
           title: v.name,
@@ -306,10 +321,12 @@ export function generateItineraryPlan({
         });
       } else if (flags.boutiqueShopping && (TARGETED_VENUES.boutique_shopping[clusterKey] || TARGETED_VENUES.boutique_shopping.mitte)) {
         const v = TARGETED_VENUES.boutique_shopping[clusterKey] || TARGETED_VENUES.boutique_shopping.mitte;
+        const vList = Object.values(TARGETED_VENUES.boutique_shopping);
         dayStops.push({
           categoryKey: 'museums',
+          targetedPoolKey: 'boutique_shopping',
           clusterKey,
-          currentAltIdx: 0,
+          currentAltIdx: Math.max(0, vList.findIndex(x => x.name === v.name)),
           time: '11:00 AM',
           type: '✨ Local Boutiques & Concept Stores',
           title: v.name,
@@ -321,10 +338,12 @@ export function generateItineraryPlan({
         });
       } else if (flags.architecture && ARCHITECTURE_HIGHLIGHTS[clusterKey]) {
         const arch = ARCHITECTURE_HIGHLIGHTS[clusterKey];
+        const archList = Object.values(ARCHITECTURE_HIGHLIGHTS);
         dayStops.push({
           categoryKey: 'museums',
+          targetedPoolKey: 'architecture',
           clusterKey,
-          currentAltIdx: 0,
+          currentAltIdx: Math.max(0, archList.findIndex(x => x.name === arch.name)),
           time: '11:00 AM',
           type: '🏛️ Bauhaus & Landmark Architecture',
           title: arch.name,
@@ -373,10 +392,12 @@ export function generateItineraryPlan({
     if (selectedActivities.doner) {
       if (flags.foodMarketsStreet && (TARGETED_VENUES.food_markets_street[clusterKey] || TARGETED_VENUES.food_markets_street.kreuzberg)) {
         const fm = TARGETED_VENUES.food_markets_street[clusterKey] || TARGETED_VENUES.food_markets_street.kreuzberg;
+        const fmList = Object.values(TARGETED_VENUES.food_markets_street);
         dayStops.push({
           categoryKey: 'doner',
+          targetedPoolKey: 'food_markets_street',
           clusterKey,
-          currentAltIdx: 0,
+          currentAltIdx: Math.max(0, fmList.findIndex(x => x.name === fm.name)),
           time: '01:30 PM',
           type: '🧺 Iconic Berlin Food Hall & Market',
           title: fm.name,
@@ -388,10 +409,12 @@ export function generateItineraryPlan({
         });
       } else if (flags.asianGlobalDining && TARGETED_VENUES.asian_global_dining[clusterKey]) {
         const asian = TARGETED_VENUES.asian_global_dining[clusterKey];
+        const aList = Object.values(TARGETED_VENUES.asian_global_dining);
         dayStops.push({
           categoryKey: 'doner',
+          targetedPoolKey: 'asian_global_dining',
           clusterKey,
-          currentAltIdx: 0,
+          currentAltIdx: Math.max(0, aList.findIndex(x => x.name === asian.name)),
           time: '01:30 PM',
           type: '🍜 Ramen, Pho & Asian Street Food',
           title: asian.name,
@@ -539,10 +562,12 @@ export function generateItineraryPlan({
     if (selectedActivities.beer_gardens && (tempo !== 'chill' || i % 2 === 0 || topPriorities.has('beer_gardens') || flags.jazzLiveMusic || flags.wineRooftopBars)) {
       if (flags.alcoholFree) {
         const soberSpot = SOBER_EVENING_SPOTS[clusterKey] || SOBER_EVENING_SPOTS.mitte;
+        const sList = Object.values(SOBER_EVENING_SPOTS);
         dayStops.push({
           categoryKey: 'cafes',
+          targetedPoolKey: 'sober_evening',
           clusterKey,
-          currentAltIdx: 0,
+          currentAltIdx: Math.max(0, sList.findIndex(x => x.name === soberSpot.name)),
           time: '06:00 PM',
           type: '🍵 Alcohol-Free Evening & Sunset Chill',
           title: soberSpot.name,
@@ -554,10 +579,12 @@ export function generateItineraryPlan({
         });
       } else if (flags.jazzLiveMusic && TARGETED_VENUES.jazz_live_music[clusterKey]) {
         const jazz = TARGETED_VENUES.jazz_live_music[clusterKey];
+        const jList = Object.values(TARGETED_VENUES.jazz_live_music);
         dayStops.push({
           categoryKey: 'beer_gardens',
+          targetedPoolKey: 'jazz_live_music',
           clusterKey,
-          currentAltIdx: 0,
+          currentAltIdx: Math.max(0, jList.findIndex(x => x.name === jazz.name)),
           time: '07:30 PM',
           type: '🎷 Live Jazz & Acoustic Evening',
           title: jazz.name,
@@ -569,10 +596,12 @@ export function generateItineraryPlan({
         });
       } else if (flags.wineRooftopBars && (TARGETED_VENUES.wine_rooftop_bars[clusterKey] || TARGETED_VENUES.wine_rooftop_bars.kreuzberg)) {
         const wine = TARGETED_VENUES.wine_rooftop_bars[clusterKey] || TARGETED_VENUES.wine_rooftop_bars.kreuzberg;
+        const wList = Object.values(TARGETED_VENUES.wine_rooftop_bars);
         dayStops.push({
           categoryKey: 'splurge_bars',
+          targetedPoolKey: 'wine_rooftop_bars',
           clusterKey,
-          currentAltIdx: 0,
+          currentAltIdx: Math.max(0, wList.findIndex(x => x.name === wine.name)),
           time: '06:30 PM',
           type: '🍷 Natural Wine & Rooftop Sunset',
           title: wine.name,
@@ -684,7 +713,7 @@ export function generateItineraryPlan({
 }
 
 /**
- * Substitute single stop with next curated venue in same neighborhood and category
+ * Substitute single stop with next curated venue while strictly preserving active user preferences
  */
 export function substituteItineraryStop({
   prevPlan,
@@ -701,22 +730,52 @@ export function substituteItineraryStop({
   const newStops = [...targetDay.stops];
   const currentStop = newStops[stopIdx];
 
-  const cluster = districtClusters[currentStop.clusterKey];
-  if (!cluster) return prevPlan;
+  const activePrefIds = new Set((prevPlan.appliedPreferences || []).map(p => p.id));
 
   let pool = [];
-  if (currentStop.categoryKey === 'museums') {
-    pool = cluster.museums[museumType] || cluster.museums.general;
-  } else if (currentStop.categoryKey === 'clubs') {
-    pool = cluster.clubs[clubGenre] || cluster.clubs.house;
+  if (currentStop.targetedPoolKey === 'sober_evening') {
+    pool = Object.values(SOBER_EVENING_SPOTS);
+  } else if (currentStop.targetedPoolKey === 'architecture') {
+    pool = Object.values(ARCHITECTURE_HIGHLIGHTS);
+  } else if (currentStop.targetedPoolKey && TARGETED_VENUES[currentStop.targetedPoolKey]) {
+    pool = Object.values(TARGETED_VENUES[currentStop.targetedPoolKey]);
   } else {
-    pool = cluster[currentStop.categoryKey] || [];
+    const cluster = districtClusters[currentStop.clusterKey];
+    if (!cluster) return prevPlan;
+
+    if (currentStop.categoryKey === 'museums') {
+      pool = cluster.museums[museumType] || cluster.museums.general;
+    } else if (currentStop.categoryKey === 'clubs') {
+      pool = cluster.clubs[clubGenre] || cluster.clubs.house;
+    } else {
+      pool = cluster[currentStop.categoryKey] || [];
+    }
   }
 
   if (pool.length <= 1) return prevPlan;
 
   const nextIdx = (currentStop.currentAltIdx + 1) % pool.length;
   const nextItem = pool[nextIdx];
+
+  let nextDetail = nextItem.detail || nextItem.specialty || nextItem.note || currentStop.detail;
+  if (currentStop.targetedPoolKey === 'sober_evening') {
+    nextDetail = `🚫 Alcohol-Free Preference Applied: Replaced bar/beer garden with ${nextItem.note}`;
+  } else if (!currentStop.targetedPoolKey) {
+    if (currentStop.categoryKey === 'doner' || currentStop.categoryKey === 'splurge_dining') {
+      if (activePrefIds.has('vegan') || activePrefIds.has('vegetarian')) {
+        nextDetail = `🥗 Vegetarian/Vegan Pick: Ask for grilled veggie / falafel or plant-based option. ${nextDetail}`;
+      }
+      if (activePrefIds.has('halal')) {
+        nextDetail = `🕌 Halal-Friendly: ${nextDetail}`;
+      }
+      if (activePrefIds.has('gluten_free')) {
+        nextDetail += ' • 🌾 Gluten-free option available on request.';
+      }
+    } else if (currentStop.categoryKey === 'cafes' || currentStop.categoryKey === 'cafes_splurge') {
+      if (activePrefIds.has('vegan')) nextDetail += ' • 🌱 Ask for oat/soy milk & vegan pastries.';
+      if (activePrefIds.has('gluten_free')) nextDetail += ' • 🌾 Ask for gluten-free bakery options.';
+    }
+  }
 
   newStops[stopIdx] = {
     ...currentStop,
@@ -725,7 +784,7 @@ export function substituteItineraryStop({
     rating: nextItem.rating || null,
     price: nextItem.price || currentStop.price,
     location: nextItem.area,
-    detail: nextItem.specialty || nextItem.note || currentStop.detail,
+    detail: nextDetail,
     mapsQuery: nextItem.mapQuery || `${nextItem.name} Berlin`
   };
 
