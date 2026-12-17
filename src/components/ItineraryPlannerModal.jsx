@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import { 
   Calendar as CalendarIcon, 
@@ -33,13 +33,18 @@ import {
   CalendarPlus,
   FileText,
   Share2,
-  GripVertical
+  GripVertical,
+  ChevronDown
 } from 'lucide-react';
 
 import { BERLIN_EVENTS, DISTRICT_CLUSTERS } from '../data/itinerary/itineraryCatalog';
 import { 
+  DAY_START_PRESETS,
   generateItineraryPlan, 
   substituteItineraryStop, 
+  reorderDayStops,
+  updateDayStartTime,
+  swapItineraryDays,
   exportItineraryToICS, 
   exportItineraryToPDF 
 } from '../utils/itineraryEngine';
@@ -83,40 +88,91 @@ export default function ItineraryPlannerModal({ isOpen = true, onClose, onApplyT
   const [clubGenre, setClubGenre] = useState('house');
   const [tempo, setTempo] = useState('balanced');
   const [selectedChips, setSelectedChips] = useState([]);
+  const [selectedLabels, setSelectedLabels] = useState({});
   const [customDetails, setCustomDetails] = useState('');
   const [highlightedSugIdx, setHighlightedSugIdx] = useState(0);
   const [isSugDismissed, setIsSugDismissed] = useState(false);
+  const [openStartMenuDayIdx, setOpenStartMenuDayIdx] = useState(null);
   const [generatedPlan, setGeneratedPlan] = useState(null);
+
+  // Close Start Time dropdown cleanly on outside click or Escape key
+  useEffect(() => {
+    if (openStartMenuDayIdx === null) return;
+
+    const handleOutsideClick = (event) => {
+      if (!event.target.closest('[data-start-time-menu="true"]')) {
+        setOpenStartMenuDayIdx(null);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setOpenStartMenuDayIdx(null);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openStartMenuDayIdx]);
 
   const liveDetectedPrefs = useMemo(
     () => parseTravelPreferences(selectedChips, customDetails).appliedBadges,
     [selectedChips, customDetails]
   );
 
-  const keywordSuggestions = useMemo(
-    () => (isSugDismissed ? [] : getKeywordSuggestions(customDetails, 6)),
-    [customDetails, isSugDismissed]
-  );
+  const keywordSuggestions = useMemo(() => {
+    if (isSugDismissed) return [];
+    return getKeywordSuggestions(customDetails, 10)
+      .filter((sug) => !selectedChips.includes(sug.ruleId))
+      .slice(0, 6);
+  }, [customDetails, isSugDismissed, selectedChips]);
 
   const handleSelectSuggestion = (suggestion) => {
     if (!suggestion) return;
-    const parts = customDetails.split(',');
-    parts[parts.length - 1] = ` ${suggestion.text}`;
-    const updated = parts
-      .map((p) => p.trim())
-      .filter(Boolean)
-      .join(', ') + ', ';
-    setCustomDetails(updated);
+    // Immediately clear the search bar so the user can type another keyword cleanly
+    setCustomDetails('');
     setHighlightedSugIdx(0);
     setIsSugDismissed(false);
 
-    // Also highlight matching smart chip if available
-    if (
-      SMART_PREFERENCE_CHIPS.some((c) => c.id === suggestion.ruleId) &&
-      !selectedChips.includes(suggestion.ruleId)
-    ) {
-      setSelectedChips((prev) => [...prev, suggestion.ruleId]);
+    // Add selected rule to active filters & remember chosen phrase label
+    setSelectedChips((prev) =>
+      prev.includes(suggestion.ruleId) ? prev : [...prev, suggestion.ruleId]
+    );
+    setSelectedLabels((prev) => ({
+      ...prev,
+      [suggestion.ruleId]: suggestion.text
+    }));
+  };
+
+  const handleRemoveFilter = (pref) => {
+    setSelectedChips((prev) => prev.filter((id) => id !== pref.id));
+    setSelectedLabels((prev) => {
+      const next = { ...prev };
+      delete next[pref.id];
+      return next;
+    });
+
+    // Also strip any matching free-text keyword still sitting in the search input
+    if (customDetails.trim() && pref.matchedKeywords?.length > 0) {
+      let cleaned = customDetails;
+      pref.matchedKeywords.forEach((kw) => {
+        const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        cleaned = cleaned.replace(new RegExp(`(^|[^a-zA-Z0-9])${escaped}(?=[^a-zA-Z0-9]|$)`, 'gi'), '$1');
+      });
+      cleaned = cleaned.replace(/\s*,\s*,+/g, ',').replace(/^[\s,]+|[\s,]+$/g, '');
+      setCustomDetails(cleaned);
     }
+  };
+
+  const handleClearAllFilters = () => {
+    setSelectedChips([]);
+    setSelectedLabels({});
+    setCustomDetails('');
+    setHighlightedSugIdx(0);
+    setIsSugDismissed(false);
   };
 
   const handlePreferenceKeyDown = (e) => {
@@ -139,9 +195,18 @@ export default function ItineraryPlannerModal({ isOpen = true, onClose, onApplyT
   };
 
   const toggleChip = (chipId) => {
-    setSelectedChips(prev =>
-      prev.includes(chipId) ? prev.filter(id => id !== chipId) : [...prev, chipId]
-    );
+    setSelectedChips((prev) => {
+      const exists = prev.includes(chipId);
+      if (exists) {
+        setSelectedLabels((labels) => {
+          const next = { ...labels };
+          delete next[chipId];
+          return next;
+        });
+        return prev.filter((id) => id !== chipId);
+      }
+      return [...prev, chipId];
+    });
   };
 
   const dayCount = useMemo(() => {
@@ -230,15 +295,45 @@ export default function ItineraryPlannerModal({ isOpen = true, onClose, onApplyT
     setGeneratedPlan(plan);
   };
 
-  // Substitute stop handler: picks the next vetted alternative venue in the SAME category and SAME neighborhood
-  const handleSubstituteStop = (dayIdx, stopIdx) => {
+  // Substitute stop handler: supports 'same' concept or 'different' concept swap
+  const handleSubstituteStop = (dayIdx, stopIdx, mode = 'same') => {
     setGeneratedPlan(prevPlan => substituteItineraryStop({
       prevPlan,
       dayIdx,
       stopIdx,
       museumType,
-      clubGenre
+      clubGenre,
+      mode
     }));
+  };
+
+  // Drag-and-drop stop reorder within a day (keeps original time slots fixed)
+  const handleReorderDayStops = (dayIdx, reorderedStops) => {
+    setGeneratedPlan(prevPlan => reorderDayStops({
+      prevPlan,
+      dayIdx,
+      reorderedStops
+    }));
+  };
+
+  // Change a day's start/end time window (Early / Normal 09:30-20:00 / Late)
+  const handleSelectStartTime = (dayIdx, presetId) => {
+    setGeneratedPlan(prevPlan => updateDayStartTime({
+      prevPlan,
+      dayIdx,
+      presetId
+    }));
+    setOpenStartMenuDayIdx(null);
+  };
+
+  // Swap two days (Move day earlier/later)
+  const handleSwapDay = (dayIdx, direction) => {
+    setGeneratedPlan(prevPlan => swapItineraryDays({
+      prevPlan,
+      dayIdx,
+      direction
+    }));
+    setOpenStartMenuDayIdx(null);
   };
 
   // 1. OFFLINE EXPORT: Download .ICS (Apple & Google Calendar Sync)
@@ -784,20 +879,43 @@ export default function ItineraryPlannerModal({ isOpen = true, onClose, onApplyT
                   )}
                 </div>
 
-                {/* Live Detected Preferences Preview */}
+                {/* Live Detected Preferences Preview with top-right X dismiss buttons */}
                 {liveDetectedPrefs.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span className="text-[10px] font-bold uppercase text-emerald-400 mr-1">
-                      ✓ Active Filters:
-                    </span>
-                    {liveDetectedPrefs.map((pref) => (
-                      <span
-                        key={pref.id}
-                        className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                      >
-                        {pref.emoji} {pref.label}
+                  <div className="pt-2 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                        ✓ Active Filters ({liveDetectedPrefs.length}):
                       </span>
-                    ))}
+                      {liveDetectedPrefs.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={handleClearAllFilters}
+                          className="text-[11px] font-bold text-gray-400 hover:text-red-400 transition-colors cursor-pointer"
+                        >
+                          Clear all
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 pt-1">
+                      {liveDetectedPrefs.map((pref) => (
+                        <div
+                          key={pref.id}
+                          className="relative inline-flex items-center space-x-1.5 text-xs font-bold px-3.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-200 border border-emerald-400/40 shadow-sm"
+                        >
+                          <span>{pref.emoji}</span>
+                          <span>{selectedLabels[pref.id] || pref.label}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFilter(pref)}
+                            aria-label={`Remove ${selectedLabels[pref.id] || pref.label}`}
+                            title="Remove filter"
+                            className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-[#1C1E2E] hover:bg-[#E30613] text-gray-200 hover:text-white border border-emerald-400/60 hover:border-red-300 flex items-center justify-center shadow-md transition-metro cursor-pointer"
+                          >
+                            <X className="w-3 h-3 stroke-[3]" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
@@ -904,19 +1022,88 @@ export default function ItineraryPlannerModal({ isOpen = true, onClose, onApplyT
                     key={day.dayNumber}
                     className="bg-[#171826] border border-white/10 rounded-xl p-5 space-y-4"
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
-                      <div>
-                        <div className="flex items-center space-x-2">
-                          <span className="w-6 h-6 rounded-full bg-bvg-yellow text-bvg-dark font-black text-xs flex items-center justify-center">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-white/10 pb-3">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="w-6 h-6 rounded-full bg-bvg-yellow text-bvg-dark font-black text-xs flex items-center justify-center flex-shrink-0">
                             {day.dayNumber}
                           </span>
                           <h5 className="font-extrabold text-base text-white">{day.title}</h5>
+
+                          {/* Swap Days Up/Down Controls (multi-day trips) */}
+                          {generatedPlan.days.length > 1 && (
+                            <div className="inline-flex items-center space-x-1 ml-1 bg-[#12131E] border border-white/15 rounded-lg px-1.5 py-0.5">
+                              <span className="text-[10px] font-bold uppercase text-gray-400 px-1">Swap Day</span>
+                              <button
+                                type="button"
+                                onClick={() => handleSwapDay(dIdx, 'up')}
+                                disabled={dIdx === 0}
+                                title="Move this day earlier"
+                                aria-label={`Move Day ${day.dayNumber} earlier`}
+                                className="p-1 rounded hover:bg-bvg-yellow hover:text-bvg-dark disabled:opacity-25 text-gray-200 transition-colors cursor-pointer"
+                              >
+                                <ArrowUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSwapDay(dIdx, 'down')}
+                                disabled={dIdx === generatedPlan.days.length - 1}
+                                title="Move this day later"
+                                aria-label={`Move Day ${day.dayNumber} later`}
+                                className="p-1 rounded hover:bg-bvg-yellow hover:text-bvg-dark disabled:opacity-25 text-gray-200 transition-colors cursor-pointer"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
                         </div>
-                        <span className="text-xs text-bvg-yellow pl-8 block font-medium">Zone Focus: {day.focus}</span>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 pl-8">
+                          <span className="text-xs text-bvg-yellow font-medium">Zone Focus: {day.focus}</span>
+                          <span className="text-[11px] text-gray-400">• Hold left-click on any stop to drag &amp; swap order (times stay fixed)</span>
+                        </div>
                       </div>
 
-                      {/* Google Maps Dual Action Buttons: Route & Places List */}
-                      <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                      {/* Right Controls: Start Time Dropdown + Google Maps Dual Action Buttons */}
+                      <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+                        {/* Start Time Dropdown (opens 3 stacked buttons below; closes on outside click or Esc) */}
+                        <div className="relative" data-start-time-menu="true">
+                          <button
+                            type="button"
+                            onClick={() => setOpenStartMenuDayIdx(openStartMenuDayIdx === dIdx ? null : dIdx)}
+                            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-bvg-yellow/15 hover:bg-bvg-yellow/25 text-bvg-yellow border border-bvg-yellow/45 text-xs font-extrabold transition-metro cursor-pointer shadow-sm"
+                            title="Adjust this day's start & end time window"
+                          >
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>
+                              Start Time: {(DAY_START_PRESETS[day.startTimePreset || 'normal'] || DAY_START_PRESETS.normal).rangeLabel.split(' – ')[0]}
+                            </span>
+                            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${openStartMenuDayIdx === dIdx ? 'rotate-180' : ''}`} />
+                          </button>
+
+                          {openStartMenuDayIdx === dIdx && (
+                            <div className="absolute left-0 sm:right-0 sm:left-auto mt-1.5 w-48 rounded-xl bg-[#12131E] border border-bvg-yellow/45 p-1.5 shadow-2xl z-40 flex flex-col space-y-1">
+                              {Object.values(DAY_START_PRESETS).map((preset) => {
+                                const isCurrent = (day.startTimePreset || 'normal') === preset.id;
+                                return (
+                                  <button
+                                    key={preset.id}
+                                    type="button"
+                                    onClick={() => handleSelectStartTime(dIdx, preset.id)}
+                                    className={`w-full text-left px-3 py-2 rounded-lg text-xs font-bold transition-metro cursor-pointer flex items-center justify-between ${
+                                      isCurrent
+                                        ? 'bg-bvg-yellow text-bvg-dark font-black shadow'
+                                        : 'bg-white/5 text-gray-200 hover:bg-white/15 hover:text-white'
+                                    }`}
+                                  >
+                                    <span>{preset.label}</span>
+                                    <span className="font-mono text-[11px] opacity-90">{preset.rangeLabel}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+
                         <a
                           href={day.mapsListUrl}
                           target="_blank"
@@ -943,59 +1130,93 @@ export default function ItineraryPlannerModal({ isOpen = true, onClose, onApplyT
                       </div>
                     </div>
 
-                    {/* Timeline Stops with Substitute Button */}
-                    <div className="space-y-3.5 pl-2 sm:pl-4 border-l-2 border-white/10 ml-2">
+                    {/* Drag-and-Drop Reorderable Timeline Stops (fixed time slots) + 3-word Substitute Bar */}
+                    <Reorder.Group
+                      axis="y"
+                      values={day.stops}
+                      onReorder={(reordered) => handleReorderDayStops(dIdx, reordered)}
+                      className="space-y-3 pl-2 sm:pl-4 border-l-2 border-white/10 ml-2 list-none p-0 m-0"
+                    >
                       {day.stops.map((stop, sIdx) => (
-                        <div key={sIdx} className="relative pl-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 group">
-                          <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-bvg-yellow ring-4 ring-[#171826]" />
+                        <Reorder.Item
+                          key={stop.id || `${dIdx}-${sIdx}`}
+                          value={stop}
+                          whileDrag={{ scale: 1.015, boxShadow: '0 14px 32px rgba(0, 0, 0, 0.6)', zIndex: 30 }}
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="relative pl-4 pr-2.5 py-2.5 rounded-xl bg-[#1C1E2E]/50 hover:bg-[#1C1E2E]/90 border border-white/5 hover:border-bvg-yellow/35 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 group select-none cursor-grab active:cursor-grabbing"
+                        >
+                          <span className="absolute -left-[21px] top-4 w-2.5 h-2.5 rounded-full bg-bvg-yellow ring-4 ring-[#171826]" />
                           
-                          <div className="space-y-0.5 flex-1 pr-2">
-                            <div className="flex items-baseline space-x-2 flex-wrap">
-                              <span className="text-xs font-mono font-bold text-gray-400">{stop.time}</span>
-                              <span className="text-[11px] uppercase font-bold text-bvg-yellow">{stop.type}</span>
-                              {stop.rating && (
-                                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                  ★ {stop.rating} Google
-                                </span>
-                              )}
-                              {stop.price && (
-                                <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                                  {stop.price}
-                                </span>
-                              )}
-                              {generatedPlan.isRainMode && stop.isIndoor && (
-                                <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-blue-500/15 text-blue-300 border border-blue-500/20 flex items-center space-x-1">
-                                  <CloudRain className="w-2.5 h-2.5" />
-                                  <span>Covered</span>
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-sm font-bold text-white flex items-center space-x-2">
-                              <span>{stop.title}</span>
-                              <span className="text-[11px] font-normal text-gray-400">({stop.location})</span>
-                            </div>
-                            <div className="text-xs text-gray-300 leading-relaxed">{stop.detail}</div>
-                            {stop.doorWarning && (
-                              <div className="text-[11px] text-amber-400 mt-1 font-medium bg-amber-500/10 p-2 rounded-lg border border-amber-500/20">
-                                ⚠️ {stop.doorWarning}
+                          <div className="flex items-start space-x-2.5 flex-1 min-w-0">
+                            <GripVertical className="w-4 h-4 text-gray-500 group-hover:text-bvg-yellow mt-1 flex-shrink-0 transition-colors" aria-hidden="true" />
+                            <div className="space-y-0.5 flex-1 min-w-0">
+                              <div className="flex items-baseline space-x-2 flex-wrap">
+                                <span className="text-xs font-mono font-bold text-gray-300 bg-black/35 px-1.5 py-0.5 rounded">{stop.time}</span>
+                                <span className="text-[11px] uppercase font-bold text-bvg-yellow">{stop.type}</span>
+                                {stop.rating && (
+                                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                    ★ {stop.rating} Google
+                                  </span>
+                                )}
+                                {stop.price && (
+                                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                    {stop.price}
+                                  </span>
+                                )}
+                                {generatedPlan.isRainMode && stop.isIndoor && (
+                                  <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-blue-500/15 text-blue-300 border border-blue-500/20 flex items-center space-x-1">
+                                    <CloudRain className="w-2.5 h-2.5" />
+                                    <span>Covered</span>
+                                  </span>
+                                )}
                               </div>
-                            )}
+                              <div className="text-sm font-bold text-white flex items-center flex-wrap gap-x-2">
+                                <span>{stop.title}</span>
+                                <span className="text-[11px] font-normal text-gray-400">({stop.location})</span>
+                              </div>
+                              <div className="text-xs text-gray-300 leading-relaxed">{stop.detail}</div>
+                              {stop.doorWarning && (
+                                <div className="text-[11px] text-amber-400 mt-1 font-medium bg-amber-500/10 p-2 rounded-lg border border-amber-500/20">
+                                  ⚠️ {stop.doorWarning}
+                                </div>
+                              )}
+                            </div>
                           </div>
 
-                          {/* Substitute Button */}
-                          <div className="flex items-center space-x-2 self-start sm:self-center shrink-0 pt-1 sm:pt-0">
+                          {/* Compact 3-Button Substitute Bar (Total 3 words: Substitute: | Same | Different) */}
+                          <div
+                            className="inline-flex items-center rounded-lg bg-[#12131E] border border-white/15 p-0.5 self-start lg:self-center shrink-0 shadow-sm"
+                            onPointerDown={(e) => e.stopPropagation()}
+                          >
                             <button
-                              onClick={() => handleSubstituteStop(dIdx, sIdx)}
-                              className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-gray-200 text-[11px] font-bold transition-all border border-white/10 hover:border-bvg-yellow/50 active:scale-95 cursor-pointer shadow-sm"
-                              title="Swap this venue for another curated option in the same neighborhood"
+                              type="button"
+                              onClick={() => handleSubstituteStop(dIdx, sIdx, 'same')}
+                              className="inline-flex items-center space-x-1 px-2 py-1.5 rounded-md text-gray-300 hover:text-white text-[11px] font-bold transition-colors cursor-pointer"
+                              title="Substitute this stop"
                             >
                               <RefreshCw className="w-3 h-3 text-bvg-yellow" />
-                              <span>Substitute</span>
+                              <span>Substitute:</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSubstituteStop(dIdx, sIdx, 'same')}
+                              className="px-2.5 py-1.5 rounded-md bg-bvg-yellow/15 hover:bg-bvg-yellow text-bvg-yellow hover:text-bvg-dark text-[11px] font-extrabold transition-metro cursor-pointer border border-bvg-yellow/35 mx-0.5"
+                              title="Swap to another venue with the same concept"
+                            >
+                              Same
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSubstituteStop(dIdx, sIdx, 'different')}
+                              className="px-2.5 py-1.5 rounded-md bg-cyan-500/15 hover:bg-cyan-400 text-cyan-300 hover:text-[#0B0C12] text-[11px] font-extrabold transition-metro cursor-pointer border border-cyan-400/35"
+                              title="Swap to a venue from a different concept/category"
+                            >
+                              Different
                             </button>
                           </div>
-                        </div>
+                        </Reorder.Item>
                       ))}
-                    </div>
+                    </Reorder.Group>
                   </div>
                 ))}
               </div>
