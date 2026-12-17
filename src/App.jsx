@@ -16,6 +16,8 @@ import LivingCostCalculator from './components/LivingCostCalculator';
 import FeedbackModal from './components/FeedbackModal';
 import NexumHero from './components/NexumHero';
 import CityBaseHub from './components/CityBaseHub';
+import MobilePreviewFrame from './components/MobilePreviewFrame';
+import NetworkStatusBanner from './components/NetworkStatusBanner';
 import { BBLogo } from './components/BBLogo';
 import { getActiveCityConfig } from './data/citiesRegistry';
 import { isMobileAppEnvironment } from './utils/cityConfig';
@@ -36,6 +38,25 @@ const TabFallbackLoader = ({ message = 'Loading Berlin module...' }) => (
 );
 
 export default function App() {
+  // On desktop browsers visiting ?mode=app (outside an iframe and outside Capacitor),
+  // display the app inside an authentic phone-sized viewport frame so mobile layout & bottom nav can be tested accurately.
+  const showPhoneFrame = (() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+      const inIframe = window.self !== window.top;
+      return (
+        params.get('mode') === 'app' &&
+        params.get('frame') !== '1' &&
+        !isNative &&
+        !inIframe &&
+        window.innerWidth >= 768
+      );
+    } catch {
+      return false;
+    }
+  })();
+
   // Multi-city shell:
   // - Inside the CityBase mobile app (Capacitor or ?mode=app), open CityBase Hub first so users pick their city in 1 tap.
   // - On web (berlinbase.vercel.app), keep BerlinBase as default landing unless ?view=hub is requested.
@@ -97,10 +118,15 @@ export default function App() {
     }, 120);
   };
 
+  if (showPhoneFrame) {
+    return <MobilePreviewFrame />;
+  }
+
   // If user opens the CityBase Hub (multi-city launcher & "Vote for Next City")
   if (!activeCity) {
     return (
       <>
+        <NetworkStatusBanner />
         <CityBaseHub
           onSelectCity={(cityId, initialTab = 'explore') => {
             setActiveCity(cityId);
@@ -115,23 +141,24 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0B0C12] text-[#F8F9FA] flex flex-col font-sans selection:bg-bvg-yellow selection:text-bvg-dark scroll-smooth">
+      <NetworkStatusBanner />
       
       {/* 1. TOP BRAND & TAB HEADER (EN ÜST KISIM) */}
       <header className="border-b border-white/10 bg-[#0E0F17]/95 backdrop-blur-md sticky top-0 z-50 transition-colors">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 min-h-[76px] py-2.5 flex items-center justify-between gap-3">
+        <div className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 min-h-[68px] sm:min-h-[76px] py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
           
           {/* Official BB Logo #31 Brand + CityBase Hub Switcher */}
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
             <div 
-              className="flex items-center space-x-3 cursor-pointer group" 
+              className="flex items-center space-x-2 sm:space-x-3 cursor-pointer group min-w-0" 
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             >
-              <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 p-1.5 flex items-center justify-center group-hover:scale-105 transition-transform duration-200 shadow-md">
+              <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-white/10 border border-white/20 p-1 sm:p-1.5 flex items-center justify-center group-hover:scale-105 transition-transform duration-200 shadow-md flex-shrink-0">
                 <BBLogo className="w-full h-full" />
               </div>
-              <div>
-                <div className="flex items-center space-x-2">
-                  <span className="font-extrabold text-2xl tracking-tight text-white">Berlin<span className="text-bvg-yellow">Base</span></span>
+              <div className="min-w-0">
+                <div className="flex items-center space-x-1.5">
+                  <span className="font-extrabold text-lg sm:text-2xl tracking-tight text-white truncate">Berlin<span className="text-bvg-yellow">Base</span></span>
                 </div>
                 <p className="text-xs text-gray-400 hidden sm:block">Real Data for Berlin Housing &amp; Living</p>
               </div>
@@ -143,17 +170,17 @@ export default function App() {
                 setActiveCity(null);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-bvg-yellow hover:text-bvg-dark text-gray-200 border border-white/15 hover:border-bvg-yellow text-xs font-extrabold transition-metro cursor-pointer min-h-[40px]"
+              className="inline-flex items-center space-x-1 sm:space-x-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-bvg-yellow hover:text-bvg-dark text-gray-200 border border-white/15 hover:border-bvg-yellow text-[11px] sm:text-xs font-extrabold transition-metro cursor-pointer min-h-[40px] flex-shrink-0"
               title="Open CityBase Hub & vote for upcoming European cities"
             >
-              <Globe className="w-4 h-4 flex-shrink-0" />
+              <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
               <span className="hidden md:inline">CityBase Hub</span>
               <span className="md:hidden">Cities</span>
             </button>
           </div>
 
           {/* Header Quick Actions */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
+          <div className="flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
 
             {/* All About Berlin with Helpful & Detailed Blog label */}
             <div className="flex items-center space-x-2.5">
@@ -162,12 +189,11 @@ export default function App() {
                 href="https://allaboutberlin.com" 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="inline-flex items-center space-x-2 text-sm sm:text-base font-extrabold text-white bg-gradient-to-r from-[#991B1B] via-[#C8102E] to-[#E30613] hover:from-[#B91C1C] hover:to-[#EF4444] transition-metro border border-red-400/50 px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg min-h-[46px] shadow-lg shadow-red-900/40 hover:shadow-red-600/45 hover:-translate-y-0.5"
+                className="inline-flex items-center space-x-1.5 sm:space-x-2 text-[11px] sm:text-base font-extrabold text-white bg-gradient-to-r from-[#991B1B] via-[#C8102E] to-[#E30613] hover:from-[#B91C1C] hover:to-[#EF4444] transition-metro border border-red-400/50 px-2.5 sm:px-6 py-2 sm:py-3 rounded-lg min-h-[42px] sm:min-h-[46px] shadow-lg shadow-red-900/40 hover:shadow-red-600/45 hover:-translate-y-0.5 whitespace-nowrap"
                 title="Official German relocation bureaucracy and legal guides"
               >
-                <span className="hidden sm:inline">All About Berlin</span>
-                <span className="sm:hidden">All About Berlin</span>
-                <ExternalLink className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+                <span>All About Berlin</span>
+                <ExternalLink className="w-3.5 h-3.5 sm:w-5 sm:h-5 flex-shrink-0" />
               </a>
             </div>
           </div>

@@ -57,6 +57,7 @@ export default function NexumHero({ onSelectIntent }) {
         <video
           ref={videoRef}
           key={videoSrc}
+          poster="/berlin-night-poster.webp"
           autoPlay
           loop
           muted

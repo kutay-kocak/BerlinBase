@@ -65,8 +65,8 @@ export default function FeedbackModal() {
 
   return (
     <>
-      {/* Floating Trigger Button (Bottom Right) */}
-      <div className="fixed bottom-5 right-5 z-40">
+      {/* Floating Trigger Button (Clears mobile bottom nav bar cleanly) */}
+      <div className="fixed bottom-20 right-3 md:bottom-5 md:right-5 z-40">
         <button
           onClick={() => setIsOpen(true)}
           className="flex items-center space-x-2 bg-bvg-yellow text-bvg-dark hover:bg-yellow-400 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-200 border-2 border-bvg-dark/20 cursor-pointer"

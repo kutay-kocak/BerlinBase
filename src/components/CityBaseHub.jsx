@@ -93,9 +93,10 @@ export default function CityBaseHub({ onSelectCity }) {
           <button
             type="button"
             onClick={() => onSelectCity('berlin', 'explore')}
-            className="inline-flex items-center space-x-2 px-4 sm:px-5 py-2.5 rounded-xl bg-bvg-yellow hover:bg-yellow-300 text-bvg-dark text-sm font-black shadow-lg shadow-bvg-yellow/25 transition-metro cursor-pointer min-h-[44px]"
+            className="inline-flex items-center space-x-1.5 sm:space-x-2 px-3 sm:px-5 py-2.5 rounded-xl bg-bvg-yellow hover:bg-yellow-300 text-bvg-dark text-xs sm:text-sm font-black shadow-lg shadow-bvg-yellow/25 transition-metro cursor-pointer min-h-[44px] flex-shrink-0"
           >
-            <span>Open BerlinBase</span>
+            <span className="sm:hidden">BerlinBase</span>
+            <span className="hidden sm:inline">Open BerlinBase</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
@@ -162,7 +163,7 @@ export default function CityBaseHub({ onSelectCity }) {
                 </div>
 
                 {/* Exact 4 BerlinBase Main Tabs — 1-click direct entry into any module */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-2.5">
                   {berlin.tabs.map((tab) => {
                     const TabIcon = TAB_ICON_MAP[tab.iconName] || Compass;
                     const colorClasses = TAB_STYLE_MAP[tab.lineColor] || TAB_STYLE_MAP.yellow;
@@ -174,11 +175,11 @@ export default function CityBaseHub({ onSelectCity }) {
                           e.stopPropagation();
                           onSelectCity('berlin', tab.id);
                         }}
-                        className={`flex items-center justify-center sm:justify-start space-x-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-extrabold transition-metro cursor-pointer min-h-[46px] ${colorClasses}`}
+                        className={`flex items-center justify-center sm:justify-start space-x-1.5 sm:space-x-2 px-2.5 sm:px-3.5 py-2.5 rounded-xl border text-[11px] sm:text-sm font-extrabold transition-metro cursor-pointer min-h-[46px] ${colorClasses}`}
                         title={`Open BerlinBase directly on ${tab.label}`}
                       >
                         <TabIcon className="w-4 h-4 flex-shrink-0" />
-                        <span className="whitespace-nowrap">{tab.label}</span>
+                        <span className="truncate">{tab.label}</span>
                       </button>
                     );
                   })}

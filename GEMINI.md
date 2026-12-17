@@ -30,3 +30,13 @@ These rules are ALWAYS ACTIVE for Antigravity when developing BerlinBase.
 - **State Transition Transitions:** Smooth tab transitions between the 6 main tabs.
 - **Quiz Wizard Motion:** Horizontal slide and fade for step navigation in "Best Neighborhood for You".
 - **Hover Micro-interactions:** Subtly elevate cards on hover (`translate-y-[-2px]`) with smooth CSS/Framer Motion transitions.
+
+## 5. CityBase Multi-City Scaling & Mobile Release Reminders (Always Active Across Chats)
+- **App Identity (Locked Decisions):**
+  - Google Play Store Title: `CityBase — Travel & City Guide` (30 chars)
+  - Android Package ID (`applicationId`): `app.citybase.guide` (global scope: Europe + future Americas/Asia)
+  - Distribution Model: Free download under an Organization (Company) Google Play Developer account.
+- **Mandatory Reminder When Adding City #2 (Any New City Design/Build):**
+  - Whenever the user asks to start designing or adding a second city (e.g., Amsterdam, Prague, Barcelona, Munich, Vienna, Lisbon, or non-EU cities), proactively remind them to set up **Lazy Data Loading** (`src/data/cities/<cityId>/` via dynamic `import()`) so city JSON datasets load on-demand and keep initial startup fast & total mobile bundle size well below 300 MB.
+- **Mandatory Reminder During Android Release / Play Store Signing:**
+  - Whenever preparing the Android `.aab` build or Google Play Console submission, proactively remind and walk the user step-by-step through creating and securely backing up the `citybase-upload-key.jks` Upload Keystore (file, keystore password, alias, key password — never committed to Git) and enabling **Google Play App Signing**.
