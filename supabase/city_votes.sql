@@ -18,6 +18,10 @@ CREATE INDEX IF NOT EXISTS idx_city_votes_city_id ON public.city_votes (city_id)
 -- Enable Row Level Security (RLS)
 ALTER TABLE public.city_votes ENABLE ROW LEVEL SECURITY;
 
+-- Ensure anon role has explicit schema & insert privileges regardless of project default Data Access toggles
+GRANT USAGE ON SCHEMA public TO anon;
+GRANT INSERT ON TABLE public.city_votes TO anon;
+
 -- Allow anonymous app/web visitors to INSERT a vote (no read/update/delete of raw rows)
 DROP POLICY IF EXISTS "Allow anonymous city vote inserts" ON public.city_votes;
 CREATE POLICY "Allow anonymous city vote inserts"

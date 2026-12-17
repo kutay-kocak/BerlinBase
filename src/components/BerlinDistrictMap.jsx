@@ -102,51 +102,54 @@ export default function BerlinDistrictMap() {
           </div>
         </div>
 
-        {/* Ringbahn Zone Slicer - Single row across all screen widths */}
-        <div className="flex items-center space-x-2 bg-bvg-gray/50 px-3 py-1.5 rounded-xl border border-white/10 self-start lg:self-center max-w-full overflow-x-auto no-scrollbar">
-          <span className="text-xs text-gray-300 font-semibold flex items-center space-x-1.5 whitespace-nowrap flex-shrink-0">
+        {/* Ringbahn Zone Slicer - Zero-scroll 3-col fit on mobile, single row on desktop */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 bg-bvg-gray/50 px-2.5 sm:px-3 py-1.5 rounded-xl border border-white/10 w-full lg:w-auto">
+          <span className="text-[11px] sm:text-xs text-gray-300 font-semibold flex items-center space-x-1.5 whitespace-nowrap flex-shrink-0">
             <Compass className="w-3.5 h-3.5 text-bvg-yellow" />
             <span>Filter by Ring:</span>
           </span>
-          <div className="flex flex-nowrap space-x-1.5">
+          <div className="grid grid-cols-3 sm:flex sm:flex-nowrap gap-1.5 w-full sm:w-auto">
             <button
               onClick={() => setRingFilter('all')}
-              className={`text-xs px-2.5 py-1.5 rounded-md font-bold transition-metro whitespace-nowrap flex-shrink-0 cursor-pointer ${
+              className={`text-[11px] sm:text-xs px-2 sm:px-2.5 py-1.5 rounded-md font-bold transition-metro whitespace-nowrap text-center cursor-pointer ${
                 ringFilter === 'all'
                   ? 'bg-bvg-yellow text-bvg-dark shadow'
                   : 'bg-white/10 text-gray-200 hover:text-white'
               }`}
             >
-              All (22 Kieze)
+              <span className="sm:hidden">All (22)</span>
+              <span className="hidden sm:inline">All (22 Kieze)</span>
             </button>
             <button
               onClick={() => setRingFilter('inside')}
-              className={`text-xs px-2.5 py-1.5 rounded-md font-bold transition-metro whitespace-nowrap flex-shrink-0 cursor-pointer ${
+              className={`text-[11px] sm:text-xs px-2 sm:px-2.5 py-1.5 rounded-md font-bold transition-metro whitespace-nowrap text-center cursor-pointer ${
                 ringFilter === 'inside'
                   ? 'bg-bvg-yellow text-bvg-dark shadow'
                   : 'bg-white/10 text-gray-200 hover:text-white'
               }`}
             >
-              Inside Ring (Zone A)
+              <span className="sm:hidden">Ring (Zone A)</span>
+              <span className="hidden sm:inline">Inside Ring (Zone A)</span>
             </button>
             <button
               onClick={() => setRingFilter('outer')}
-              className={`text-xs px-2.5 py-1.5 rounded-md font-bold transition-metro whitespace-nowrap flex-shrink-0 cursor-pointer ${
+              className={`text-[11px] sm:text-xs px-2 sm:px-2.5 py-1.5 rounded-md font-bold transition-metro whitespace-nowrap text-center cursor-pointer ${
                 ringFilter === 'outer'
                   ? 'bg-bvg-yellow text-bvg-dark shadow'
                   : 'bg-white/10 text-gray-200 hover:text-white'
               }`}
             >
-              Outer Ring (Zone B)
+              <span className="sm:hidden">Outer (Zone B)</span>
+              <span className="hidden sm:inline">Outer Ring (Zone B)</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Direct Map Controls Bar - Permanent BVG Yellow metrics on a single row across all widths */}
-      <div className="bg-bvg-gray/40 p-3.5 rounded-xl border border-white/10 space-y-2.5">
-        {/* 5 Master Categories - Strictly single horizontal row with proportional flex-auto sizing */}
-        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar p-1.5 rounded-xl border-2 border-bvg-yellow/55 bg-bvg-yellow/[0.04]">
+      {/* Direct Map Controls Bar - Zero-scroll wrapped fit on mobile, single row on desktop */}
+      <div className="bg-bvg-gray/40 p-2.5 sm:p-3.5 rounded-xl border border-white/10 space-y-2 sm:space-y-2.5">
+        {/* 5 Master Categories */}
+        <div className="flex flex-wrap md:flex-nowrap items-center gap-1.5 sm:gap-2 p-1.5 rounded-xl border-2 border-bvg-yellow/55 bg-bvg-yellow/[0.04]">
           {metricButtons.map((btn) => {
             const Icon = btn.icon;
             const isActive = selectedMetric === btn.id;
@@ -154,7 +157,7 @@ export default function BerlinDistrictMap() {
               <button
                 key={btn.id}
                 onClick={() => setSelectedMetric(btn.id)}
-                className={`flex-auto inline-flex items-center justify-center space-x-1.5 px-3 lg:px-4 py-2 rounded-lg text-xs lg:text-[13px] xl:text-sm font-extrabold transition-metro cursor-pointer min-h-[44px] border-2 whitespace-nowrap flex-shrink-0 ${getMetricButtonClasses(isActive)}`}
+                className={`flex-auto inline-flex items-center justify-center space-x-1 sm:space-x-1.5 px-2 sm:px-3 lg:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs lg:text-[13px] xl:text-sm font-extrabold transition-metro cursor-pointer min-h-[38px] sm:min-h-[44px] border-2 whitespace-nowrap ${getMetricButtonClasses(isActive)}`}
               >
                 <Icon className="w-3.5 h-3.5 lg:w-4 lg:h-4 flex-shrink-0" />
                 <span>{btn.label}</span>
@@ -163,27 +166,30 @@ export default function BerlinDistrictMap() {
           })}
         </div>
 
-        {/* Room Category Slicer (Synced identically with Power BI Emerald/Cyan/Fuchsia, single row) */}
+        {/* Room Category Slicer (Synced identically with Power BI Emerald/Cyan/Fuchsia, 3-col fit on mobile, single row on desktop) */}
         {selectedMetric === 'rent' && (
-          <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-2 overflow-x-auto no-scrollbar pt-0.5">
-            <span className="text-xs text-gray-300 font-bold whitespace-nowrap flex-shrink-0">Room Type:</span>
-            <div className="flex flex-nowrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 pt-0.5">
+            <span className="text-[11px] sm:text-xs text-gray-300 font-bold whitespace-nowrap flex-shrink-0">Room Type:</span>
+            <div className="grid grid-cols-3 sm:flex sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
               {[
                 {
                   id: 'WG Room',
                   label: 'WG Room',
+                  shortLabel: 'WG Room',
                   active: 'bg-emerald-400 text-[#0B0C12] border-emerald-200 ring-2 ring-emerald-400/50 shadow-lg shadow-emerald-500/30',
                   inactive: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/55 hover:bg-emerald-500/35 hover:text-white'
                 },
                 {
                   id: '1-Room Studio (1+0)',
                   label: '1-Room Studio (1+0)',
+                  shortLabel: 'Studio (1+0)',
                   active: 'bg-cyan-400 text-[#0B0C12] border-cyan-200 ring-2 ring-cyan-400/50 shadow-lg shadow-cyan-500/30',
                   inactive: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/55 hover:bg-cyan-500/35 hover:text-white'
                 },
                 {
                   id: '1-Bedroom Flat (1+1 / 1+2)',
                   label: '1-Bedroom Flat (1+1 / 1+2)',
+                  shortLabel: '1-Bed Flat',
                   active: 'bg-fuchsia-400 text-[#0B0C12] border-fuchsia-200 ring-2 ring-fuchsia-400/50 shadow-lg shadow-fuchsia-500/30',
                   inactive: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/55 hover:bg-fuchsia-500/35 hover:text-white'
                 }
@@ -191,11 +197,12 @@ export default function BerlinDistrictMap() {
                 <button
                   key={room.id}
                   onClick={() => setSelectedRoomFilter(room.id)}
-                  className={`text-xs sm:text-sm px-3.5 py-2 rounded-xl font-extrabold transition-metro border-2 cursor-pointer min-h-[44px] whitespace-nowrap flex-shrink-0 ${
+                  className={`text-[11px] sm:text-sm px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl font-extrabold transition-metro border-2 cursor-pointer min-h-[38px] sm:min-h-[44px] text-center whitespace-nowrap ${
                     selectedRoomFilter === room.id ? room.active : room.inactive
                   }`}
                 >
-                  {room.label}
+                  <span className="sm:hidden">{room.shortLabel}</span>
+                  <span className="hidden sm:inline">{room.label}</span>
                 </button>
               ))}
             </div>

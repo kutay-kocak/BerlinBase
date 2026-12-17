@@ -199,8 +199,8 @@ export default function App() {
           </div>
         </div>
 
-        {/* Tab Navigation - Optimized to fit cleanly on 850px-1024px+ screens */}
-        <nav className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 flex items-center gap-1.5 sm:gap-2 lg:gap-3 overflow-x-auto no-scrollbar py-2.5 border-t border-white/10">
+        {/* Tab Navigation - Hidden on mobile (<768px) where bottom nav bar is active; full U-Bahn bar on tablet/desktop */}
+        <nav className="hidden md:flex max-w-[1400px] mx-auto px-6 lg:px-8 items-center gap-2 lg:gap-3 py-2.5 border-t border-white/10">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -208,7 +208,7 @@ export default function App() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center justify-center space-x-2 px-3 sm:px-3.5 md:px-4 lg:px-5 xl:px-6 py-2.5 lg:py-3 rounded-xl text-xs sm:text-sm md:text-[14px] lg:text-base xl:text-[17px] font-bold whitespace-nowrap transition-metro min-h-[48px] lg:min-h-[52px] cursor-pointer border flex-shrink-0 ${getTabClasses(tab, isActive)}`}
+                className={`flex items-center justify-center space-x-2 px-4 lg:px-5 xl:px-6 py-2.5 lg:py-3 rounded-xl text-[14px] lg:text-base xl:text-[17px] font-bold whitespace-nowrap transition-metro min-h-[48px] lg:min-h-[52px] cursor-pointer border flex-shrink-0 ${getTabClasses(tab, isActive)}`}
               >
                 <Icon className={`w-4 h-4 lg:w-5 lg:h-5 flex-shrink-0 ${getTabIconColor(tab, isActive)}`} />
                 <span>{tab.label}</span>

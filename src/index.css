@@ -3,8 +3,15 @@
 @tailwind utilities;
 
 @layer base {
+  /* Crisp, compact desktop-like proportions on mobile phones (360-639px) so buttons & controls fit cleanly without scroll */
   html {
-    font-size: 16px;
+    font-size: 13.5px;
+  }
+
+  @media (min-width: 640px) {
+    html {
+      font-size: 15.5px;
+    }
   }
 
   /* Slightly closer, fuller scale on large desktop monitors (matches zoomed-in local feel cleanly) */

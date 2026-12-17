@@ -124,65 +124,65 @@ export default function PowerBIDashboard() {
         </div>
       </div>
 
-      {/* 4 Master Pages Tabs - Single horizontal row across all screen widths */}
-      <div className="flex flex-nowrap gap-2 border-b border-white/10 pb-4 overflow-x-auto no-scrollbar">
+      {/* 4 Master Pages Tabs - Compact 2x2 grid on mobile (zero scroll), single horizontal row on tablet/desktop */}
+      <div className="grid grid-cols-2 md:flex md:flex-nowrap gap-1.5 sm:gap-2 border-b border-white/10 pb-3 sm:pb-4">
         <button
           onClick={() => setActivePage('rent')}
-          className={`flex-1 min-w-[165px] lg:min-w-0 flex items-center space-x-2.5 p-3 rounded-xl text-left border transition-metro whitespace-nowrap cursor-pointer ${
+          className={`md:flex-1 flex items-center space-x-2 sm:space-x-2.5 p-2 sm:p-3 rounded-xl text-left border transition-metro cursor-pointer ${
             activePage === 'rent'
               ? 'bg-bvg-yellow text-bvg-dark border-bvg-yellow font-bold shadow-lg shadow-bvg-yellow/10'
               : 'bg-bvg-gray/40 text-gray-300 border-white/5 hover:border-white/20 hover:bg-bvg-gray/80'
           }`}
         >
           <BarChart3 className={`w-4 h-4 flex-shrink-0 ${activePage === 'rent' ? 'text-bvg-dark' : 'text-bvg-yellow'}`} />
-          <div>
-            <div className="text-[10px] uppercase font-bold opacity-80">Page 1</div>
-            <div className="text-xs font-bold leading-tight">Monthly Rent by District</div>
+          <div className="min-w-0">
+            <div className="text-[9px] sm:text-[10px] uppercase font-bold opacity-80">Page 1</div>
+            <div className="text-[11px] sm:text-xs font-bold leading-tight truncate">Monthly Rent by District</div>
           </div>
         </button>
 
         <button
           onClick={() => setActivePage('cuisine')}
-          className={`flex-1 min-w-[165px] lg:min-w-0 flex items-center space-x-2.5 p-3 rounded-xl text-left border transition-metro whitespace-nowrap cursor-pointer ${
+          className={`md:flex-1 flex items-center space-x-2 sm:space-x-2.5 p-2 sm:p-3 rounded-xl text-left border transition-metro cursor-pointer ${
             activePage === 'cuisine'
               ? 'bg-bvg-yellow text-bvg-dark border-bvg-yellow font-bold shadow-lg shadow-bvg-yellow/10'
               : 'bg-bvg-gray/40 text-gray-300 border-white/5 hover:border-white/20 hover:bg-bvg-gray/80'
           }`}
         >
           <Utensils className={`w-4 h-4 flex-shrink-0 ${activePage === 'cuisine' ? 'text-bvg-dark' : 'text-bvg-yellow'}`} />
-          <div>
-            <div className="text-[10px] uppercase font-bold opacity-80">Page 2</div>
-            <div className="text-xs font-bold leading-tight">Cuisine Share (%)</div>
+          <div className="min-w-0">
+            <div className="text-[9px] sm:text-[10px] uppercase font-bold opacity-80">Page 2</div>
+            <div className="text-[11px] sm:text-xs font-bold leading-tight truncate">Cuisine Share (%)</div>
           </div>
         </button>
 
         <button
           onClick={() => setActivePage('fiber')}
-          className={`flex-1 min-w-[165px] lg:min-w-0 flex items-center space-x-2.5 p-3 rounded-xl text-left border transition-metro whitespace-nowrap cursor-pointer ${
+          className={`md:flex-1 flex items-center space-x-2 sm:space-x-2.5 p-2 sm:p-3 rounded-xl text-left border transition-metro cursor-pointer ${
             activePage === 'fiber'
               ? 'bg-bvg-yellow text-bvg-dark border-bvg-yellow font-bold shadow-lg shadow-bvg-yellow/10'
               : 'bg-bvg-gray/40 text-gray-300 border-white/5 hover:border-white/20 hover:bg-bvg-gray/80'
           }`}
         >
           <Wifi className={`w-4 h-4 flex-shrink-0 ${activePage === 'fiber' ? 'text-bvg-dark' : 'text-cyan-400'}`} />
-          <div>
-            <div className="text-[10px] uppercase font-bold opacity-80">Page 3</div>
-            <div className="text-xs font-bold leading-tight">Fiber Internet Coverage</div>
+          <div className="min-w-0">
+            <div className="text-[9px] sm:text-[10px] uppercase font-bold opacity-80">Page 3</div>
+            <div className="text-[11px] sm:text-xs font-bold leading-tight truncate">Fiber Internet Coverage</div>
           </div>
         </button>
 
         <button
           onClick={() => setActivePage('coffee')}
-          className={`flex-1 min-w-[165px] lg:min-w-0 flex items-center space-x-2.5 p-3 rounded-xl text-left border transition-metro whitespace-nowrap cursor-pointer ${
+          className={`md:flex-1 flex items-center space-x-2 sm:space-x-2.5 p-2 sm:p-3 rounded-xl text-left border transition-metro cursor-pointer ${
             activePage === 'coffee'
               ? 'bg-bvg-yellow text-bvg-dark border-bvg-yellow font-bold shadow-lg shadow-bvg-yellow/10'
               : 'bg-bvg-gray/40 text-gray-300 border-white/5 hover:border-white/20 hover:bg-bvg-gray/80'
           }`}
         >
           <Coffee className={`w-4 h-4 flex-shrink-0 ${activePage === 'coffee' ? 'text-bvg-dark' : 'text-amber-500'}`} />
-          <div>
-            <div className="text-[10px] uppercase font-bold opacity-80">Page 4</div>
-            <div className="text-xs font-bold leading-tight">Coffee Price Index</div>
+          <div className="min-w-0">
+            <div className="text-[9px] sm:text-[10px] uppercase font-bold opacity-80">Page 4</div>
+            <div className="text-[11px] sm:text-xs font-bold leading-tight truncate">Coffee Price Index</div>
           </div>
         </button>
       </div>
@@ -198,16 +198,18 @@ export default function PowerBIDashboard() {
                 <Sliders className="w-3.5 h-3.5 text-bvg-yellow" />
                 <span>Power BI Top Slicer (Tile Style): Room Category</span>
               </div>
-              <div className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+              <div className="grid grid-cols-3 sm:flex sm:flex-nowrap items-center gap-1.5 sm:gap-2 pb-0.5">
                 {roomCategories.map((cat) => {
                   const isActive = selectedRoomType === cat;
+                  const shortLabel = cat === 'WG Room' ? 'WG Room' : cat.includes('Studio') ? 'Studio (1+0)' : '1-Bed Flat';
                   return (
                     <button
                       key={cat}
                       onClick={() => setSelectedRoomType(cat)}
-                      className={`px-3 sm:px-4 xl:px-5 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm xl:text-[15px] font-extrabold transition-metro cursor-pointer min-h-[46px] sm:min-h-[50px] border-2 whitespace-nowrap flex-shrink-0 ${getRoomButtonClasses(cat, isActive)}`}
+                      className={`px-2 sm:px-4 xl:px-5 py-2 sm:py-3 rounded-lg sm:rounded-xl text-[11px] sm:text-sm xl:text-[15px] font-extrabold transition-metro cursor-pointer min-h-[40px] sm:min-h-[50px] border-2 text-center whitespace-nowrap ${getRoomButtonClasses(cat, isActive)}`}
                     >
-                      {cat}
+                      <span className="sm:hidden">{shortLabel}</span>
+                      <span className="hidden sm:inline">{cat}</span>
                     </button>
                   );
                 })}

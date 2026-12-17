@@ -539,8 +539,8 @@ export default function ItineraryPlannerModal({ isOpen = true, onClose, onApplyT
               {/* 2. New Intelligent Toggles: Rain Contingency & Budget vs Splurge */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {/* Weather Adaptive Plan Toggle */}
-                <div className="bg-bvg-gray/30 border border-white/10 rounded-xl p-3.5 space-y-2">
-                  <div className="flex items-center justify-between">
+                <div className="bg-bvg-gray/30 border border-white/10 rounded-xl p-3.5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-white flex items-center space-x-1.5">
                       <CloudRain className="w-4 h-4 text-blue-400" />
                       <span>Weather Adaptive Plan</span>
@@ -566,16 +566,11 @@ export default function ItineraryPlannerModal({ isOpen = true, onClose, onApplyT
                       </button>
                     </div>
                   </div>
-                  <p className="text-[11px] text-gray-400 leading-snug">
-                    {isRainMode 
-                      ? '☔ Automatically reroutes outdoor parks & open-air memorials to covered vaults, heated glass boats and indoor galleries.' 
-                      : '☀️ Standard outdoor & open-air itinerary with riverside beer gardens.'}
-                  </p>
                 </div>
 
                 {/* Budget vs Splurge Toggle */}
-                <div className="bg-bvg-gray/30 border border-white/10 rounded-xl p-3.5 space-y-2">
-                  <div className="flex items-center justify-between">
+                <div className="bg-bvg-gray/30 border border-white/10 rounded-xl p-3.5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-white flex items-center space-x-1.5">
                       <Coins className="w-4 h-4 text-emerald-400" />
                       <span>Budget vs. Luxury</span>
@@ -600,11 +595,6 @@ export default function ItineraryPlannerModal({ isOpen = true, onClose, onApplyT
                       </button>
                     </div>
                   </div>
-                  <p className="text-[11px] text-gray-400 leading-snug">
-                    {budgetTier === 'splurge' 
-                      ? '✨ Upgrades to Michelin-starred dining (Cookies Cream, Nobelhart), speakeasies & botanical brunch.' 
-                      : 'Authentic expat value: 4.5★ third-wave roasters, famous döner spots & craft taprooms.'}
-                  </p>
                 </div>
               </div>
 
@@ -701,7 +691,6 @@ export default function ItineraryPlannerModal({ isOpen = true, onClose, onApplyT
                           <Icon className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-bvg-yellow' : 'text-gray-500'}`} />
                           <div className="min-w-0">
                             <div className="text-xs font-bold text-white truncate">{meta.title}</div>
-                            <div className="text-[10px] text-gray-400 truncate">{meta.desc}</div>
                           </div>
                         </div>
 

@@ -232,16 +232,16 @@ export default function Activities() {
           </div>
         </div>
 
-        {/* Category Pills - Proportional flex-auto sizing with tuned padding so all 5 tabs fit cleanly with zero right clipping */}
-        <div className="pt-5 border-t border-white/10 mt-5">
-          <div className="flex flex-nowrap gap-1.5 xl:gap-2 p-2 rounded-xl border-2 border-white/20 bg-white/[0.03] overflow-x-auto no-scrollbar">
+        {/* Category Pills - Zero-scroll wrapped compact grid on mobile, proportional single row on tablet/desktop */}
+        <div className="pt-4 sm:pt-5 border-t border-white/10 mt-4 sm:mt-5">
+          <div className="flex flex-wrap md:flex-nowrap gap-1.5 xl:gap-2 p-1.5 sm:p-2 rounded-xl border-2 border-white/20 bg-white/[0.03]">
             {categories.map((c) => {
               const isActive = activeCategory === c.id;
               return (
                 <button
                   key={c.id}
                   onClick={() => setActiveCategory(c.id)}
-                  className={`flex-auto inline-flex items-center justify-center text-center px-2.5 xl:px-3.5 py-3 rounded-lg text-xs sm:text-[13px] xl:text-sm font-extrabold transition-metro cursor-pointer min-h-[50px] border leading-tight whitespace-nowrap flex-shrink-0 ${getSubTabButtonClass(c, isActive)}`}
+                  className={`flex-auto inline-flex items-center justify-center text-center px-2 sm:px-2.5 xl:px-3.5 py-2 sm:py-3 rounded-lg text-[11px] sm:text-[13px] xl:text-sm font-extrabold transition-metro cursor-pointer min-h-[38px] sm:min-h-[50px] border leading-tight sm:whitespace-nowrap ${getSubTabButtonClass(c, isActive)}`}
                 >
                   {c.label}
                 </button>
@@ -262,13 +262,13 @@ export default function Activities() {
               <h3 className="text-xl sm:text-2xl font-black text-white">Top 16 Berlin Museums &amp; Direct Access</h3>
             </div>
 
-            {/* Subcategory Filter Pills - Single horizontal row across all widths */}
-            <div className="flex flex-nowrap gap-1.5 sm:gap-2 p-2 rounded-xl border-2 border-bvg-yellow/55 bg-bvg-yellow/[0.03] max-w-full overflow-x-auto no-scrollbar self-start">
+            {/* Subcategory Filter Pills - Zero-scroll wrapped fit on mobile, single row on desktop */}
+            <div className="flex flex-wrap lg:flex-nowrap gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-xl border-2 border-bvg-yellow/55 bg-bvg-yellow/[0.03] w-full lg:w-auto self-start">
               {museumSubcategories.map((sub) => (
                 <button
                   key={sub.id}
                   onClick={() => setSelectedMuseumSubcategory(sub.id)}
-                  className={`px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-metro cursor-pointer flex-shrink-0 whitespace-nowrap min-h-[44px] ${
+                  className={`flex-auto lg:flex-none px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-sm font-bold transition-metro cursor-pointer whitespace-nowrap min-h-[36px] sm:min-h-[44px] ${
                     selectedMuseumSubcategory === sub.id
                       ? 'bg-amber-400 text-black shadow-md'
                       : 'bg-white/5 text-gray-200 hover:bg-white/15 hover:text-white border border-white/10'

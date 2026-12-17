@@ -165,16 +165,16 @@ export default function UsefulApps() {
           </div>
         </div>
 
-        {/* Category Pills - Proportional flex-auto sizing prevents text overflow/collision */}
-        <div className="pt-5 border-t border-white/10 mt-5">
-          <div className="flex flex-nowrap gap-2 p-2 rounded-xl border-2 border-white/20 bg-white/[0.03] overflow-x-auto no-scrollbar">
+        {/* Category Pills - Zero-scroll wrapped fit on mobile, proportional single row on tablet/desktop */}
+        <div className="pt-4 sm:pt-5 border-t border-white/10 mt-4 sm:mt-5">
+          <div className="flex flex-wrap md:flex-nowrap gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-xl border-2 border-white/20 bg-white/[0.03]">
             {categories.map((c) => {
               const isActive = selectedCategory === c.id;
               return (
                 <button
                   key={c.id}
                   onClick={() => setSelectedCategory(c.id)}
-                  className={`flex-auto inline-flex items-center justify-center text-center px-3.5 xl:px-5 py-3 rounded-lg text-xs sm:text-[13px] xl:text-[15px] font-extrabold transition-metro cursor-pointer min-h-[50px] border leading-tight whitespace-nowrap flex-shrink-0 ${getAppsTabClass(c, isActive)}`}
+                  className={`flex-auto inline-flex items-center justify-center text-center px-2.5 sm:px-3.5 xl:px-5 py-2 sm:py-3 rounded-lg text-[11px] sm:text-[13px] xl:text-[15px] font-extrabold transition-metro cursor-pointer min-h-[38px] sm:min-h-[50px] border leading-tight sm:whitespace-nowrap ${getAppsTabClass(c, isActive)}`}
                 >
                   {c.label}
                 </button>
