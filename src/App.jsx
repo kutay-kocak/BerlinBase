@@ -6,7 +6,8 @@ import {
   Sparkles, 
   Calendar,
   ExternalLink,
-  Loader2
+  Loader2,
+  Globe
 } from 'lucide-react';
 import BestNeighborhoodQuiz from './components/BestNeighborhoodQuiz';
 import UsefulApps from './components/UsefulApps';
@@ -14,6 +15,7 @@ import Activities from './components/Activities';
 import LivingCostCalculator from './components/LivingCostCalculator';
 import FeedbackModal from './components/FeedbackModal';
 import NexumHero from './components/NexumHero';
+import CityBaseHub from './components/CityBaseHub';
 import { BBLogo } from './components/BBLogo';
 
 // Heavy secondary tabs loaded on-demand (Code-Splitting for speed & zero initial lag)
@@ -32,6 +34,16 @@ const TabFallbackLoader = ({ message = 'Loading Berlin module...' }) => (
 );
 
 export default function App() {
+  // Multi-city shell: supports direct ?city=berlin deep-link or CityBase Hub selector
+  const [activeCity, setActiveCity] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('view') === 'hub') return null;
+      return 'berlin';
+    } catch {
+      return 'berlin';
+    }
+  });
   const [activeTab, setActiveTab] = useState('explore');
 
   // Streamlined tabs with permanent U-Bahn Line Colors theme
@@ -77,6 +89,21 @@ export default function App() {
     }, 120);
   };
 
+  // If user opens the CityBase Hub (multi-city launcher & "Vote for Next City")
+  if (!activeCity) {
+    return (
+      <>
+        <CityBaseHub
+          onSelectCity={(cityId) => {
+            setActiveCity(cityId);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+        <FeedbackModal />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0B0C12] text-[#F8F9FA] flex flex-col font-sans selection:bg-bvg-yellow selection:text-bvg-dark scroll-smooth">
       
@@ -84,20 +111,36 @@ export default function App() {
       <header className="border-b border-white/10 bg-[#0E0F17]/95 backdrop-blur-md sticky top-0 z-50 transition-colors">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 min-h-[76px] py-2.5 flex items-center justify-between gap-3">
           
-          {/* Official BB Logo #31 Brand */}
-          <div 
-            className="flex items-center space-x-3 cursor-pointer group" 
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          >
-            <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 p-1.5 flex items-center justify-center group-hover:scale-105 transition-transform duration-200 shadow-md">
-              <BBLogo className="w-full h-full" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <span className="font-extrabold text-2xl tracking-tight text-white">Berlin<span className="text-bvg-yellow">Base</span></span>
+          {/* Official BB Logo #31 Brand + CityBase Hub Switcher */}
+          <div className="flex items-center space-x-3">
+            <div 
+              className="flex items-center space-x-3 cursor-pointer group" 
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            >
+              <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 p-1.5 flex items-center justify-center group-hover:scale-105 transition-transform duration-200 shadow-md">
+                <BBLogo className="w-full h-full" />
               </div>
-              <p className="text-xs text-gray-400 hidden sm:block">Real Data for Berlin Housing &amp; Living</p>
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="font-extrabold text-2xl tracking-tight text-white">Berlin<span className="text-bvg-yellow">Base</span></span>
+                </div>
+                <p className="text-xs text-gray-400 hidden sm:block">Real Data for Berlin Housing &amp; Living</p>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveCity(null);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-bvg-yellow hover:text-bvg-dark text-gray-200 border border-white/15 hover:border-bvg-yellow text-xs font-extrabold transition-metro cursor-pointer min-h-[40px]"
+              title="Open CityBase Hub & vote for upcoming European cities"
+            >
+              <Globe className="w-4 h-4 flex-shrink-0" />
+              <span className="hidden md:inline">CityBase Hub</span>
+              <span className="md:hidden">Cities</span>
+            </button>
           </div>
 
           {/* Header Quick Actions */}
