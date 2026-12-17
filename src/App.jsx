@@ -17,6 +17,8 @@ import FeedbackModal from './components/FeedbackModal';
 import NexumHero from './components/NexumHero';
 import CityBaseHub from './components/CityBaseHub';
 import { BBLogo } from './components/BBLogo';
+import { getActiveCityConfig } from './data/citiesRegistry';
+import { isMobileAppEnvironment } from './utils/cityConfig';
 
 // Heavy secondary tabs loaded on-demand (Code-Splitting for speed & zero initial lag)
 const BerlinDistrictMap = lazy(() => import('./components/BerlinDistrictMap'));
@@ -34,11 +36,16 @@ const TabFallbackLoader = ({ message = 'Loading Berlin module...' }) => (
 );
 
 export default function App() {
-  // Multi-city shell: supports direct ?city=berlin deep-link or CityBase Hub selector
+  // Multi-city shell:
+  // - Inside the CityBase mobile app (Capacitor or ?mode=app), open CityBase Hub first so users pick their city in 1 tap.
+  // - On web (berlinbase.vercel.app), keep BerlinBase as default landing unless ?view=hub is requested.
   const [activeCity, setActiveCity] = useState(() => {
     try {
       const params = new URLSearchParams(window.location.search);
+      const cityParam = params.get('city');
+      if (cityParam) return cityParam;
       if (params.get('view') === 'hub') return null;
+      if (isMobileAppEnvironment()) return null;
       return 'berlin';
     } catch {
       return 'berlin';
@@ -46,13 +53,14 @@ export default function App() {
   });
   const [activeTab, setActiveTab] = useState('explore');
 
-  // Streamlined tabs with permanent U-Bahn Line Colors theme
-  const tabs = [
-    { id: 'explore', label: 'Explore & Vibe', icon: Compass, lineColor: 'yellow' },
-    { id: 'apps', label: 'Apps & Life Hacks', icon: Smartphone, lineColor: 'cyan' },
-    { id: 'map', label: 'Map & Price Analytics', icon: MapPin, lineColor: 'emerald' },
-    { id: 'planner', label: 'Plan Your Travel', icon: Calendar, lineColor: 'orange' },
-  ];
+  const cityConfig = getActiveCityConfig(activeCity || 'berlin');
+  const tabIcons = { Compass, Smartphone, MapPin, Calendar };
+
+  // Streamlined tabs with permanent U-Bahn Line Colors theme from standardized city schema
+  const tabs = cityConfig.tabs.map((t) => ({
+    ...t,
+    icon: tabIcons[t.iconName] || Compass,
+  }));
 
   const getTabClasses = (tab, isActive) => {
     const activeStyles = {
@@ -94,8 +102,9 @@ export default function App() {
     return (
       <>
         <CityBaseHub
-          onSelectCity={(cityId) => {
+          onSelectCity={(cityId, initialTab = 'explore') => {
             setActiveCity(cityId);
+            setActiveTab(initialTab);
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         />
@@ -200,8 +209,8 @@ export default function App() {
               {/* Quiz Wizard */}
               <BestNeighborhoodQuiz onNavigateToDistrict={() => setActiveTab('map')} />
 
-              {/* Living Cost Calculator */}
-              <LivingCostCalculator />
+              {/* Living Cost Calculator (wired to configurable multi-city schema & currency) */}
+              <LivingCostCalculator cityConfig={cityConfig} />
             </section>
 
             {/* 2. Activities & Flea Markets Section */}
