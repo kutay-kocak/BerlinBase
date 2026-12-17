@@ -118,6 +118,31 @@ export default function ItineraryPlannerModal({ isOpen = true, onClose, onApplyT
     };
   }, [openStartMenuDayIdx]);
 
+  // Close Calendar Picker cleanly on outside click or Escape key (preserving 1-day selection)
+  useEffect(() => {
+    if (!isCalendarOpen) return;
+
+    const handleCalendarOutside = (event) => {
+      if (!event.target.closest('[data-calendar-picker="true"]')) {
+        if (startDate && !endDate) setEndDate(startDate);
+        setIsCalendarOpen(false);
+      }
+    };
+    const handleCalendarEsc = (event) => {
+      if (event.key === 'Escape') {
+        if (startDate && !endDate) setEndDate(startDate);
+        setIsCalendarOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleCalendarOutside);
+    document.addEventListener('keydown', handleCalendarEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleCalendarOutside);
+      document.removeEventListener('keydown', handleCalendarEsc);
+    };
+  }, [isCalendarOpen, startDate, endDate]);
+
   const liveDetectedPrefs = useMemo(
     () => parseTravelPreferences(selectedChips, customDetails).appliedBadges,
     [selectedChips, customDetails]
@@ -383,8 +408,11 @@ export default function ItineraryPlannerModal({ isOpen = true, onClose, onApplyT
 
           {!generatedPlan ? (
             <>
-              {/* 1. Date Range & Calendar Section */}
-              <div className="bg-bvg-gray/30 border border-white/10 rounded-xl p-4 space-y-3">
+              {/* 1. Date Range & Calendar Section (closes on outside click or Esc) */}
+              <div
+                data-calendar-picker="true"
+                className="bg-bvg-gray/30 border border-white/10 rounded-xl p-4 space-y-3"
+              >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <label className="text-xs font-bold uppercase text-gray-400 block mb-1 flex items-center space-x-1.5">
