@@ -63,16 +63,24 @@ export async function submitCityVote(city) {
 
   try {
     if (mode === 'supabase') {
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL.replace(/\/+$/, '');
-      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-      const res = await fetch(`${supabaseUrl}/rest/v1/city_votes`, {
+      // Normalize URL so both "https://<ref>.supabase.co" and "https://<ref>.supabase.co/rest/v1/" work identically
+      const supabaseBaseUrl = import.meta.env.VITE_SUPABASE_URL
+        .trim()
+        .replace(/\/+$/, '')
+        .replace(/\/rest\/v1$/i, '');
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY.trim();
+      const headers = {
+        'Content-Type': 'application/json',
+        apikey: anonKey,
+        Prefer: 'return=minimal',
+      };
+      // Legacy JWT anon keys (eyJ...) support Authorization Bearer; new sb_publishable_ keys authenticate via apikey header
+      if (anonKey.startsWith('eyJ')) {
+        headers.Authorization = `Bearer ${anonKey}`;
+      }
+      const res = await fetch(`${supabaseBaseUrl}/rest/v1/city_votes`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: anonKey,
-          Authorization: `Bearer ${anonKey}`,
-          Prefer: 'return=minimal',
-        },
+        headers,
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error(`Supabase vote error: ${res.status}`);
